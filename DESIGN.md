@@ -543,7 +543,7 @@ Cards, chips, buttons, count badges, route cards and the table cast soft, short 
 
 ## Shapes
 
-8px controls (buttons, fields, segmented controls, tabs in the band, key badges); 10px cards, rail tiles, criteria lists and callouts; 14px column wells, Overview section cards, route cards, the table and dialogs; full rounds for pills, tags, count badges, bullets, stations and the Needs you plate. Dashes have three meanings only: a dashed card border with a hatched top band means needs repair; dashed track or a dashed line-colour ring means suspended service; a faint dashed ring means a missing station. Empty columns use a dashed outline as an empty slot.
+8px controls (buttons, fields, segmented controls, tabs in the band, key badges); 10px cards, rail tiles, criteria lists and callouts; 14px column wells, Overview section cards, route cards, the table and dialogs; full rounds for pills, tags, count badges, bullets, stations and the Needs you plate. Dashes have two meanings only: a dashed card border with a hatched top band means needs repair; a faint dashed ring means a missing station. Empty columns use a dashed outline as an empty slot.
 
 ## Components
 
@@ -592,7 +592,7 @@ The whole ticket as one long page in three columns under the band, in a frame of
 A section opened in place (FH-16) sits on the in-place well: a row of the muted label-size hint and the Formatted / Markdown segmented control, then the text on the card surface with a rule border, 8px corners and the 2px focus outline while focused. Formatted is the rendered markdown's look exactly (body size, heading cut for headings, well-filled code in the system monospace, quotes behind a 3px rule, select-accent task checkboxes, faint bullets, ink links underlined in faint ink, ticket ids in medium weight), and the line being edited shows its marks in faint ink. Markdown shows the text in the code face at the small size. The slash menu is a popover (popover surface and shadow, 8px corners) listing each block's name with its markdown in muted mono, the chosen row on the select surface with a select ring. The selection toolbar is a 40px popover row of 32px icon buttons (B and I as letters; code, link, list and checklist icons) that hover to the well.
 
 ### Route Card and Stations (signature)
-A rounded card washed with 7% of its line colour in light (plain card in dark), a 44px bullet, the name in the display panel cut, derived status with its icon, and "d of t served". Stations sit on a railway graph of the tickets' dependencies: track bends at right angles with rounded corners between columns, parallel work runs on tracks below, and tracks join at a ticket that needs several. Stations: Done or Archived a filled line-colour disc with a check; Rejected the same disc with a cross; Ready to review filled with a centre dot; a next stop (any ticket that can start) a larger 5px line-colour ring with a halo and centre dot; ahead an open ring; held a dashed line-colour ring; missing a dashed faint ring. Under each: title, id, status pill; above, a blocked pill for a dependency outside the line. Track travelled solid, ahead at 35%, suspended dashed.
+A rounded card washed with 7% of its line colour in light (plain card in dark), a 44px bullet, the name in the display panel cut, derived status with its icon, and "d of t served". Stations sit on a railway graph of the tickets' dependencies: track bends at right angles with rounded corners between columns, parallel work runs on tracks below, and tracks join at a ticket that needs several. Stations: Done or Archived a filled line-colour disc with a check; Rejected the same disc with a cross; Ready to review filled with a centre dot; a next stop (any ticket that can start) a larger 5px line-colour ring with a halo and centre dot; ahead an open ring; held the no-entry sign in the line colour; missing a dashed faint ring. Under each: title, id, status pill; above, a blocked pill for a dependency outside the line. Track travelled solid, everything else (held included) at 35%; a link a longer chain already implies is not drawn, and a track crossing another is a bridge.
 
 ### Run State Marks
 Twelve-unit SVG marks in currentColor beside their words: Needs you a disc (on the attention plate), Working a ring around a beating dot, Quiet a ring with a still dot, Waiting an open ring, Ended a terminus bar. The Working dot beats (1.8s) only on the map and never under reduced motion.
@@ -616,7 +616,7 @@ One chip for workstreams and Colour by values alike: a pill with a 20px round bu
 - **Do** use the role tokens: action for the primary button, attention for Needs you, select for selection and focus, state for status pills, danger for errors and for actions that cannot be undone.
 - **Do** pair every colour with words or an icon: pills, tags, the colour key, bullet initials.
 - **Do** keep stripes, bullets, routes and route washes in the workstream's own line colour.
-- **Do** keep a check for finished work only, and dashes for suspended, missing or repair.
+- **Do** keep a check for finished work only, the no-entry sign for held, and dashes for missing or repair.
 - **Do** add any new text and surface pair to `tokens.test.ts`.
 
 ### Don't:

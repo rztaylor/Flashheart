@@ -74,11 +74,61 @@ describe("layoutGraph", () => {
       t("D", "A", "C"),
     ]);
     expect(at(layout, "D")).toEqual([3, 0]);
-    const skip = layout.edges.find((e) => e.from === "A" && e.to === "D");
-    // A, B, C and D share a track, so the long edge from A takes a detour
-    // on a free track rather than running through B and C.
-    expect([skip?.route, skip?.via]).toEqual(["detour", 1]);
-    expect(layout.lanes).toBe(2);
+  });
+
+  it("draws no link that a longer chain on the line already implies", () => {
+    // D needs A, but also C, which needs B, which needs A: the track from
+    // A through B and C already says D waits for A (FH-200).
+    const layout = layoutGraph([
+      t("A"),
+      t("B", "A"),
+      t("C", "B"),
+      t("D", "A", "C"),
+    ]);
+    expect(layout.edges.map((e) => [e.from, e.to])).toEqual([
+      ["A", "B"],
+      ["B", "C"],
+      ["C", "D"],
+    ]);
+    expect(layout.lanes).toBe(1);
+  });
+
+  it("detours a long link around stations on both tracks", () => {
+    // D needs C and X; X's own track is busy with Y and Z, and C's with A
+    // and B, so the link from X runs on a free track.
+    const layout = layoutGraph([
+      t("A"),
+      t("X"),
+      t("B", "A"),
+      t("Y", "X"),
+      t("C", "B"),
+      t("Z", "Y"),
+      t("D", "C", "X"),
+    ]);
+    const skip = layout.edges.find((e) => e.from === "X" && e.to === "D");
+    expect([skip?.route, skip?.via]).toEqual(["detour", 2]);
+    expect(layout.lanes).toBe(3);
+  });
+
+  it("keeps detours between different stations on separate tracks", () => {
+    // Two parallel chains, each ending at a station that also needs the
+    // other chain's first: both links need a detour, and sharing a track
+    // would make A look linked to D and P to S (FH-200).
+    const layout = layoutGraph([
+      t("A"),
+      t("P"),
+      t("B", "A"),
+      t("Q", "P"),
+      t("C", "B"),
+      t("R", "Q"),
+      t("D", "C", "P"),
+      t("S", "R", "A"),
+    ]);
+    const via = (from: string) =>
+      layout.edges.find((e) => e.from === from && e.route === "detour")?.via;
+    expect(via("P")).toBe(2);
+    expect(via("A")).toBe(3);
+    expect(layout.lanes).toBe(4);
   });
 
   it("starts unrelated chains on their own tracks", () => {
