@@ -43,9 +43,7 @@ interface TransitLineProps {
   onReorder?(ids: string[]): void;
 }
 
-// Suspended track dashes (tracks.ts keeps overlapping ones in step). A
-// bridge cuts the track beneath GAP either side of the one passing over.
-const DASH = "10 6";
+// A bridge cuts the track beneath GAP either side of the one passing over.
 const STROKE = 6;
 const GAP = 4;
 
@@ -57,7 +55,7 @@ const served = (ticket: WorkstreamTicket) =>
 // A check means finished (Done or Archived); a rejected ticket is finished
 // but crossed, and Ready to review is served but never checked
 // (ui-layout.md §4). An unfinished ticket that can start is a next stop; one
-// held by something outside the line is a dashed ring.
+// held by something outside the line is the no-entry sign.
 function stationState(ticket: WorkstreamTicket, suspended: boolean) {
   if (ticket.missing) return "missing";
   if (ticket.column === "done" && ticket.rejected) return "rejected";
@@ -79,9 +77,9 @@ type Track = "served" | "ahead" | "suspended";
 // depends-on link between two of them is track. A chain runs along one
 // line, independent work runs on parallel tracks, and a ticket that depends
 // on several others is where their tracks join. Track into a served station
-// is solid line colour, track ahead is lighter, and only suspended service
-// is dashed (the line's own workstream dependencies are unmet, or the
-// station is held from outside the line). Tickets that can start are the
+// is solid line colour and every other track is lighter. A station on
+// suspended service (the line's own workstream dependencies are unmet, or
+// it is held from outside the line) carries the no-entry sign. Tickets that can start are the
 // larger interchange rings. Tickets with no links on the line wait below as
 // independent stations. Stations sit on the route card's surface
 // (--route-surface).
@@ -198,13 +196,11 @@ function Graph({
       track,
       stroke: colour,
       strokeWidth: STROKE,
-      strokeOpacity: track === "ahead" ? 0.35 : 1,
+      // Track on hold looks like any track ahead; its station carries the
+      // no-entry sign (FH-200).
+      strokeOpacity: track === "served" ? 1 : 0.35,
     };
   };
-  const dashed = (track: Track, offset: number) =>
-    track === "suspended"
-      ? { strokeDasharray: DASH, strokeDashoffset: offset }
-      : {};
   const half = STROKE / 2 + GAP;
   // Reading order: by layer, then track, so Tab follows the line.
   const ordered = [...layout.stations].sort(
@@ -230,11 +226,7 @@ function Graph({
                   {...stroke}
                 >
                   {pieces.map((piece) => (
-                    <path
-                      key={piece.d}
-                      d={piece.d}
-                      {...dashed(track, piece.offset)}
-                    />
+                    <path key={piece.d} d={piece.d} />
                   ))}
                 </g>
               );
@@ -252,14 +244,12 @@ function Graph({
             ))}
             {tracks.bridges.flatMap((bridge) =>
               bridge.edges.map((key) => {
-                const { track, ...stroke } = style(key.split(">")[1] ?? "");
-                const top = bridge.y - half;
+                const { track: _, ...stroke } = style(key.split(">")[1] ?? "");
                 return (
                   <path
                     key={`${key}@${bridge.y}`}
-                    d={`M ${bridge.x} ${top} V ${bridge.y + half}`}
+                    d={`M ${bridge.x} ${bridge.y - half} V ${bridge.y + half}`}
                     {...stroke}
-                    {...dashed(track, ((top % 16) + 16) % 16)}
                   />
                 );
               }),
@@ -558,9 +548,11 @@ function Mark({ state, colour }: { state: State; colour: string }) {
     case "held":
       return (
         <span
-          className="size-7 rounded-full border-4 border-dashed bg-(--route-surface) shadow-[0_0_0_3px_var(--route-surface)]"
-          style={{ borderColor: colour }}
-        />
+          className="grid size-8 place-items-center rounded-full bg-(--route-surface) shadow-[0_0_0_3px_var(--route-surface)]"
+          style={{ color: colour }}
+        >
+          <Icon name="blocked" size={32} />
+        </span>
       );
     case "missing":
       return (

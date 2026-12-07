@@ -2555,6 +2555,14 @@ either side of it.
   height, and finds the bridges. Over the 50 workstreams of a real board
   no unrelated tracks meet and routing takes under a millisecond a line.
 
+- **Fewer, quieter lines** (the user's review). A link that a longer
+  chain already implies is not drawn (transitive reduction in
+  `graph.ts`; depends-on and placement are unchanged). Track is never
+  dashed: dotted track was hard to look at and could be mistaken for a
+  cut one. Track into a held station is drawn like any track ahead, and
+  the station itself shows the no-entry sign, the board's one symbol for
+  blocked (FH-148), instead of a dashed ring.
+
 Options: colour or offset each track (rejected: the line colour is the
 workstream's, and offset parallel lines still meet at bends); highlight a
 station's tracks on hover only (rejected as the fix: the picture must

@@ -143,14 +143,14 @@ describe("routeTracks", () => {
 
   it("gives each track turning in a gap its own lane and widens the gap", () => {
     const tracks = routeTracks(communityPublish);
-    // Gap 0 has PAT-88, 91 and 92 turning up to PAT-5 and PAT-88 turning
-    // down towards PAT-93: four lanes, three channels wider than one.
-    expect(tracks.columns[1]).toBe(LAYER + 3 * CHANNEL);
+    // Gap 0 has PAT-88, 91 and 92 turning up to PAT-5 (PAT-88's link to
+    // PAT-93 is implied through PAT-90): three lanes, two channels wider.
+    expect(tracks.columns[1]).toBe(LAYER + 2 * CHANNEL);
     const verticals = segments(tracks).filter(
       (s) => !horizontal(s) && s.a[0] <= (tracks.columns[1] ?? 0),
     );
     const lanes = new Set(verticals.map((s) => s.a[0]));
-    expect(lanes.size).toBe(4);
+    expect(lanes.size).toBe(3);
   });
 
   it("crosses two tracks that swap rows with a bridge, not a junction", () => {

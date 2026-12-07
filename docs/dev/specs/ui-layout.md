@@ -647,13 +647,17 @@ id a separate link.
   - **Next stop**: the larger interchange ring in the line colour with a
     halo, on every unfinished ticket that can start.
   - **Ahead**: open ring in the line colour (waits for a station on the line).
-  - **Held**: dashed ring in the line colour (held from outside the line, or
-    the line is suspended).
+  - **Held**: the no-entry sign in the line colour, a disc with a bar cut
+    out (held from outside the line, or the line is suspended; FH-200).
   - **Missing**: dashed faint ring, *Does not exist*.
 - Track into a served station is solid line colour; track ahead is the same
-  colour at 35%; only suspended service is dashed (unmet workstream
-  dependency, or a station held from outside the line), with dashes kept in
-  step where tracks share a stretch and on a bridge.
+  colour at 35%, including track into a held station, whose no-entry sign
+  says it is held. Track is never dashed (FH-200: dotted track was hard to
+  look at).
+- **Only links a reader needs are track** (FH-200): a link that a longer
+  chain on the line already implies (C needs A, but C needs B and B needs
+  A) is not drawn. The tickets' `depends-on` is unchanged, and still
+  places each ticket after the longest chain it needs.
 - Tickets with no links on the line follow below the graph, set off by a
   faint rule when there is a graph, wrapping onto rows.
   Shift with Left/Right or drag reorders them (`EDIT-4`). A line with no

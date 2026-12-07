@@ -73,6 +73,29 @@ export function layoutGraph(tickets: GraphTicket[]): Layout {
       list.filter((dep) => (layer.get(dep) ?? 0) < (layer.get(id) ?? 0)),
     );
 
+  // A link that a longer chain already implies is not track: if C needs B
+  // and B needs A, C's own link to A adds nothing a reader can follow
+  // (FH-200). The ticket's depends-on is unchanged.
+  const ancestors = new Map<string, Set<string>>();
+  const above = (id: string): Set<string> => {
+    const known = ancestors.get(id);
+    if (known) return known;
+    const found = new Set<string>();
+    ancestors.set(id, found);
+    for (const dep of deps.get(id) ?? []) {
+      found.add(dep);
+      for (const before of above(dep)) found.add(before);
+    }
+    return found;
+  };
+  for (const [id, list] of deps)
+    deps.set(
+      id,
+      list.filter(
+        (dep) => !list.some((other) => other !== dep && above(other).has(dep)),
+      ),
+    );
+
   const linked = new Set<string>();
   for (const [id, list] of deps)
     if (list.length > 0) {

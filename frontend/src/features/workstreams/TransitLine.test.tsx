@@ -6,7 +6,7 @@ import { TransitLine } from "./TransitLine";
 
 // Station states of docs/dev/specs/ui-layout.md §4: a check only for a
 // finished ticket, review served but unchecked, a next stop for every ticket
-// that can start, held rings for tickets held from outside the line, and a
+// that can start, a no-entry sign for tickets held from outside the line, and a
 // dashed missing station; every station names its column in a pill.
 const ticket = (
   id: string,
@@ -129,6 +129,19 @@ describe("TransitLine track", () => {
     expect(crossing.match(/data-bridge=/g)).toHaveLength(1);
     expect(crossing).toContain('fill="var(--route-surface)"');
     expect(graph).not.toContain("data-bridge");
+  });
+
+  it("draws track on hold like any track ahead, never dotted", () => {
+    const held = graph.match(/<g data-track="suspended"[^>]*>/)?.[0] ?? "";
+    expect(held).toContain('stroke="var(--fh-line-1)"');
+    expect(held).toContain('stroke-opacity="0.35"');
+    expect(graph).not.toContain("stroke-dasharray");
+  });
+
+  it("marks a held station with the no-entry sign, not a dashed ring", () => {
+    const held = station("FH-4");
+    expect(held).toContain('data-icon="blocked"');
+    expect(held).not.toContain("border-dashed");
   });
 
   it("names a dependency outside the line above its station", () => {

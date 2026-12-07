@@ -23,9 +23,6 @@ type Point = [number, number];
 
 export interface Piece {
   d: string;
-  // offset keeps the dashes of suspended track in step where pieces lie
-  // on the same line: it follows where the piece starts.
-  offset: number;
 }
 
 export interface Route {
@@ -331,12 +328,9 @@ function search(bundles: Bundle[], before: number[][], passing: number[]) {
   return { order, doglegs };
 }
 
-// pieces draws a square-cornered path with rounded corners. Each straight
-// piece runs left to right or top to bottom with its dash offset fixed by
-// where it starts, so suspended pieces on the same line stay in step.
+// pieces draws a square-cornered path with rounded corners.
 function pieces(points: Point[]): Piece[] {
   const out: Piece[] = [];
-  const phase = (start: number) => ((start % 16) + 16) % 16;
   const radius = points.map((p, i) => {
     const prev = points[i - 1];
     const next = points[i + 1];
@@ -352,14 +346,12 @@ function pieces(points: Point[]): Piece[] {
       const s = Math.sign(b[0] - a[0]);
       const [x1, x2] = [a[0] + s * ra, b[0] - s * rb];
       const [lo, hi] = [Math.min(x1, x2), Math.max(x1, x2)];
-      if (hi > lo)
-        out.push({ d: `M ${lo} ${a[1]} H ${hi}`, offset: phase(lo) });
+      if (hi > lo) out.push({ d: `M ${lo} ${a[1]} H ${hi}` });
     } else {
       const s = Math.sign(b[1] - a[1]);
       const [y1, y2] = [a[1] + s * ra, b[1] - s * rb];
       const [lo, hi] = [Math.min(y1, y2), Math.max(y1, y2)];
-      if (hi > lo)
-        out.push({ d: `M ${a[0]} ${lo} V ${hi}`, offset: phase(lo) });
+      if (hi > lo) out.push({ d: `M ${a[0]} ${lo} V ${hi}` });
     }
     const c = points[i + 2];
     const r = rb;
@@ -371,7 +363,6 @@ function pieces(points: Point[]): Piece[] {
       const [start, end] = [toward(b, a), toward(b, c)];
       out.push({
         d: `M ${start[0]} ${start[1]} Q ${b[0]} ${b[1]} ${end[0]} ${end[1]}`,
-        offset: 0,
       });
     }
   }

@@ -13,7 +13,9 @@ All notable changes to this project are documented here. The project follows
   a ticket could look as if it waited for everything beside its real
   dependency. Each track now has its own lane, tracks meet only at a
   ticket they share, and a track passing across another is drawn as a
-  bridge (FH-200).
+  bridge. A link that a longer chain of tickets already implies is no
+  longer drawn. Track is never dotted any more: a ticket on hold shows
+  the no-entry sign instead (FH-200).
 
 ## [0.5.0] - 2026-10-24
 
