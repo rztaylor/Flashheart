@@ -31,7 +31,8 @@ import {
 } from "../../components/useKeepFocus";
 import type { Line } from "../../model/lines";
 import { statusOf } from "../../model/status";
-import { type Edge, layoutGraph, moveFree } from "./graph";
+import { layoutGraph, moveFree } from "./graph";
+import { LANE, routeTracks } from "./tracks";
 
 interface TransitLineProps {
   workstream: Workstream;
@@ -42,14 +43,11 @@ interface TransitLineProps {
   onReorder?(ids: string[]): void;
 }
 
-// Graph geometry in pixels: a layer is a station's width (w-44), a lane is
-// one station tall with room above the mark for its pill.
-const LAYER = 176;
-const LANE = 172;
-const MARK = 46;
-const BEND = 12;
-// Suspended track dashes (trackPieces keeps overlapping ones in step).
+// Suspended track dashes (tracks.ts keeps overlapping ones in step). A
+// bridge cuts the track beneath GAP either side of the one passing over.
 const DASH = "10 6";
+const STROKE = 6;
+const GAP = 4;
 
 const served = (ticket: WorkstreamTicket) =>
   ticket.column === "review" ||
@@ -185,9 +183,8 @@ function Graph({
     };
   }, []);
 
-  const width = layout.layers * LAYER;
-  const height = layout.lanes * LANE;
-  const position = new Map(layout.stations.map((item) => [item.id, item]));
+  const tracks = useMemo(() => routeTracks(layout), [layout]);
+  const { width, height } = tracks;
   const trackInto = (ticket: WorkstreamTicket | undefined): Track => {
     if (!ticket) return "ahead";
     if (served(ticket)) return "served";
@@ -195,6 +192,20 @@ function Graph({
       return "suspended";
     return "ahead";
   };
+  const style = (to: string) => {
+    const track = trackInto(byID.get(to));
+    return {
+      track,
+      stroke: colour,
+      strokeWidth: STROKE,
+      strokeOpacity: track === "ahead" ? 0.35 : 1,
+    };
+  };
+  const dashed = (track: Track, offset: number) =>
+    track === "suspended"
+      ? { strokeDasharray: DASH, strokeDashoffset: offset }
+      : {};
+  const half = STROKE / 2 + GAP;
   // Reading order: by layer, then track, so Tab follows the line.
   const ordered = [...layout.stations].sort(
     (a, b) => a.layer - b.layer || a.lane - b.lane,
@@ -210,32 +221,49 @@ function Graph({
             height={height}
             fill="none"
           >
-            {layout.edges.map((edge) => {
-              const from = position.get(edge.from);
-              const to = position.get(edge.to);
-              if (!from || !to) return null;
-              const track = trackInto(byID.get(edge.to));
+            {tracks.routes.map(({ edge, pieces }) => {
+              const { track, ...stroke } = style(edge.to);
               return (
                 <g
                   key={`${edge.from}>${edge.to}`}
                   data-track={track}
-                  stroke={colour}
-                  strokeWidth={6}
-                  strokeOpacity={track === "ahead" ? 0.35 : 1}
+                  {...stroke}
                 >
-                  {trackPieces(edge, from, to).map((piece) => (
+                  {pieces.map((piece) => (
                     <path
                       key={piece.d}
                       d={piece.d}
-                      strokeDasharray={track === "suspended" ? DASH : undefined}
-                      strokeDashoffset={
-                        track === "suspended" ? piece.offset : undefined
-                      }
+                      {...dashed(track, piece.offset)}
                     />
                   ))}
                 </g>
               );
             })}
+            {tracks.cuts.map((cut) => (
+              <rect
+                key={`${cut.x1},${cut.y}`}
+                data-bridge=""
+                x={cut.x1 - half}
+                y={cut.y - half}
+                width={cut.x2 - cut.x1 + 2 * half}
+                height={2 * half}
+                fill="var(--route-surface)"
+              />
+            ))}
+            {tracks.bridges.flatMap((bridge) =>
+              bridge.edges.map((key) => {
+                const { track, ...stroke } = style(key.split(">")[1] ?? "");
+                const top = bridge.y - half;
+                return (
+                  <path
+                    key={`${key}@${bridge.y}`}
+                    d={`M ${bridge.x} ${top} V ${bridge.y + half}`}
+                    {...stroke}
+                    {...dashed(track, ((top % 16) + 16) % 16)}
+                  />
+                );
+              }),
+            )}
           </svg>
           <ol aria-label={`${workstream.title} stations`}>
             {ordered.map((item) => {
@@ -245,7 +273,10 @@ function Graph({
                 <li
                   key={item.id}
                   className="absolute flex w-44 flex-col items-center px-2"
-                  style={{ left: item.layer * LAYER, top: item.lane * LANE }}
+                  style={{
+                    left: tracks.columns[item.layer] ?? 0,
+                    top: item.lane * LANE,
+                  }}
                 >
                   {station(ticket)}
                 </li>
@@ -267,76 +298,6 @@ function Graph({
       ) : null}
     </div>
   );
-}
-
-// trackPieces draws an edge between two stations' marks: straight along a
-// track, or with rounded right-angle bends in the gap between columns. Each
-// straight piece runs left to right or top to bottom with a dash offset
-// fixed by where it starts, so suspended pieces that overlap (two edges
-// sharing a stretch of track) keep their dashes in step.
-export function trackPieces(
-  edge: Edge,
-  from: { layer: number; lane: number },
-  to: { layer: number; lane: number },
-) {
-  const x = (layer: number) => layer * LAYER + LAYER / 2;
-  const y = (lane: number) => lane * LANE + MARK;
-  const [x1, y1, x2, y2] = [
-    x(from.layer),
-    y(from.lane),
-    x(to.layer),
-    y(to.lane),
-  ];
-  const pieces: { d: string; offset: number }[] = [];
-  const along = (start: number) => (((start - x(0)) % 16) + 16) % 16;
-  const h = (xa: number, xb: number, at: number) => {
-    if (xa === xb) return;
-    const [a, b] = [Math.min(xa, xb), Math.max(xa, xb)];
-    pieces.push({ d: `M ${a} ${at} H ${b}`, offset: along(a) });
-  };
-  const v = (at: number, ya: number, yb: number) => {
-    if (ya === yb) return;
-    const [a, b] = [Math.min(ya, yb), Math.max(ya, yb)];
-    pieces.push({ d: `M ${at} ${a} V ${b}`, offset: ((a % 16) + 16) % 16 });
-  };
-  // turn bends from track ya to track yb at bx, leaving ends at bx ± BEND.
-  const turn = (bx: number, ya: number, yb: number) => {
-    const s = Math.sign(yb - ya);
-    pieces.push({
-      d: `M ${bx - BEND} ${ya} Q ${bx} ${ya} ${bx} ${ya + s * BEND}`,
-      offset: 0,
-    });
-    v(bx, ya + s * BEND, yb - s * BEND);
-    pieces.push({
-      d: `M ${bx} ${yb - s * BEND} Q ${bx} ${yb} ${bx + BEND} ${yb}`,
-      offset: 0,
-    });
-  };
-  const after = x1 + LAYER / 2;
-  const before = x2 - LAYER / 2;
-  switch (edge.route) {
-    case "straight":
-      h(x1, x2, y1);
-      break;
-    case "branch":
-    case "merge": {
-      const bx = edge.route === "branch" ? after : before;
-      h(x1, bx - BEND, y1);
-      turn(bx, y1, y2);
-      h(bx + BEND, x2, y2);
-      break;
-    }
-    case "detour": {
-      const yv = y(edge.via ?? 0);
-      h(x1, after - BEND, y1);
-      turn(after, y1, yv);
-      h(after + BEND, before - BEND, yv);
-      turn(before, yv, y2);
-      h(before + BEND, x2, y2);
-      break;
-    }
-  }
-  return pieces;
 }
 
 // FreeStations are the tickets with no links on the line, wrapped in rows;

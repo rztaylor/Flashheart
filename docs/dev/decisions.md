@@ -2532,3 +2532,32 @@ the chat, the common case, would leave nothing once the run is gone).
 
 Not covered: an outcome that leaves the run window before serve next
 runs is not recorded; the board then says no answer was recorded.
+
+## 2026-12-07 — D90: Workstream tracks touch only at shared stations; crossings are bridges
+
+Decision (FH-200; refines D26's railway graph, ui-layout §4): on a
+workstream's graph, two tracks may run together or meet only where they
+leave the same station or lead into the same one. Everywhere else one
+track passing across another is drawn as a bridge, the track beneath cut
+either side of it.
+
+- **Why.** Every track that turned in a gap bent at its middle, so tracks
+  to different tickets shared one vertical line and a track passing
+  across another looked like a junction: Patchwork's Community Publish
+  line read as if PAT-90 needed every ticket in the first column when it
+  needs only PAT-88.
+- **How.** `graph.ts` still places stations and picks each link's route;
+  it now also reserves the rows a route runs along, so unrelated detours
+  take different rows. `tracks.ts` gives each turn its own lane in the
+  gap (the gap widens by 20 px a lane), orders lanes greedily so a track
+  leaves a row before an unrelated one arrives and as few cross as
+  possible, makes one of two tracks that swap rows step across at half
+  height, and finds the bridges. Over the 50 workstreams of a real board
+  no unrelated tracks meet and routing takes under a millisecond a line.
+
+Options: colour or offset each track (rejected: the line colour is the
+workstream's, and offset parallel lines still meet at bends); highlight a
+station's tracks on hover only (rejected as the fix: the picture must
+read without pointing, though it may come later); an exhaustive search
+for the fewest crossings (rejected: tens of milliseconds on a 25-ticket
+line, and it had to give up past seven lanes in a gap).

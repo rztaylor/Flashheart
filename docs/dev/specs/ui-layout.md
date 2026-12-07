@@ -624,7 +624,19 @@ id a separate link.
   runs along one track, independent work runs on parallel tracks below, and
   a ticket that depends on several others is where their tracks join. Track
   bends at right angles with rounded corners in the gaps between columns;
-  the trunk keeps to the top track. Each station: mark, title (two lines),
+  the trunk keeps to the top track.
+  **Tracks touch only at shared stations** (FH-200, D90): two tracks may
+  run together only where they leave the same station or lead into the
+  same one. Every track that changes rows in a gap has its own vertical
+  lane there, 20 px apart, and the gap widens to fit them; a long run
+  along an empty row is not shared with an unrelated one. Lanes are
+  ordered so that a track leaves a row before an unrelated one reaches
+  it, with as few crossings as possible; where two tracks swap rows in the
+  same gap, one steps across the other at half height. Wherever a track
+  passes across another, the crossing is a **bridge**: the track running
+  up or down is drawn over, and the track beneath is cut 4 px either side
+  of it in the route surface colour; bridges side by side in neighbouring
+  lanes share one cut, so the track beneath is never chopped into dashes. Each station: mark, title (two lines),
   id, status pill, with a *Needs FH-n* blocked pill above it for an
   unfinished dependency outside the line.
   - **Done or archived**: filled line-colour station with a check.
@@ -641,7 +653,7 @@ id a separate link.
 - Track into a served station is solid line colour; track ahead is the same
   colour at 35%; only suspended service is dashed (unmet workstream
   dependency, or a station held from outside the line), with dashes kept in
-  step where tracks share a stretch.
+  step where tracks share a stretch and on a bridge.
 - Tickets with no links on the line follow below the graph, set off by a
   faint rule when there is a graph, wrapping onto rows.
   Shift with Left/Right or drag reorders them (`EDIT-4`). A line with no

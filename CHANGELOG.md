@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The project follows
 
 ## Unreleased
 
+### Fixed
+
+- **Workstream tracks no longer look joined where they only cross.**
+  Tracks to different tickets used to share one line between columns, so
+  a ticket could look as if it waited for everything beside its real
+  dependency. Each track now has its own lane, tracks meet only at a
+  ticket they share, and a track passing across another is drawn as a
+  bridge (FH-200).
+
 ## [0.5.0] - 2026-10-24
 
 The first published release. Flashheart is a local kanban board for

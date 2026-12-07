@@ -81,6 +81,27 @@ describe("layoutGraph", () => {
     expect(layout.lanes).toBe(2);
   });
 
+  it("keeps detours between different stations on separate tracks", () => {
+    // Two parallel chains, each with a long link from its first to its
+    // last station: both need a detour, and sharing a track would make
+    // A look linked to S and P to D (FH-200).
+    const layout = layoutGraph([
+      t("A"),
+      t("P"),
+      t("B", "A"),
+      t("Q", "P"),
+      t("C", "B"),
+      t("R", "Q"),
+      t("D", "C", "A"),
+      t("S", "R", "P"),
+    ]);
+    const via = (from: string) =>
+      layout.edges.find((e) => e.from === from && e.route === "detour")?.via;
+    expect(via("A")).toBe(2);
+    expect(via("P")).toBe(3);
+    expect(layout.lanes).toBe(4);
+  });
+
   it("starts unrelated chains on their own tracks", () => {
     const layout = layoutGraph([t("A"), t("B", "A"), t("X"), t("Y", "X")]);
     expect(at(layout, "A")).toEqual([0, 0]);

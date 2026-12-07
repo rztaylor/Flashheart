@@ -132,34 +132,120 @@ export function layoutGraph(tickets: GraphTicket[]): Layout {
     for (const dep of list)
       if (lane.get(dep) === lane.get(id)) straight.add(dep);
 
-  const edges: Edge[] = [];
-  for (const id of ids)
-    for (const from of deps.get(id) ?? []) {
-      const [ls, lt] = [layer.get(from) ?? 0, layer.get(id) ?? 0];
-      const [source, target] = [lane.get(from) ?? 0, lane.get(id) ?? 0];
-      if (source === target && clear(source, ls, lt)) {
-        edges.push({ from, to: id, route: "straight" });
-        continue;
-      }
-      if (source !== target) {
-        // A track that carries on past its station branches off near it; one
-        // that ends there flows into the ticket that needs it.
-        const routes = straight.has(from)
-          ? (["branch", "merge"] as const)
-          : (["merge", "branch"] as const);
-        const route = routes.find((item) =>
-          clear(item === "branch" ? target : source, ls, lt),
-        );
-        if (route) {
-          edges.push({ from, to: id, route });
-          continue;
-        }
-      }
-      let via = 0;
-      while (via === source || via === target || !clear(via, ls, lt)) via++;
-      lanes = Math.max(lanes, via + 1);
-      edges.push({ from, to: id, route: "detour", via });
+  // Track a route runs along, slot by slot: column c is slot 2c, the gap
+  // after it 2c+1. A full slot is run through end to end; a part slot is
+  // a gap where the route turns, which TransitLine's own lane in the gap
+  // keeps apart from the rest. Two routes that neither leave nor enter
+  // the same station may not share a full slot, so their tracks never run
+  // together (FH-200).
+  type Use = { from: string; to: string; full: boolean };
+  const uses = new Map<string, Use[]>();
+  const runs = (
+    route: Edge["route"],
+    [ls, lt]: [number, number],
+    [source, target, via]: [number, number, number],
+  ) => {
+    const out: [number, number, boolean][] = [];
+    const full = (track: number, from: number, to: number) => {
+      for (let slot = from; slot <= to; slot++) out.push([track, slot, true]);
+    };
+    const part = (track: number, slot: number) =>
+      out.push([track, slot, false]);
+    switch (route) {
+      case "straight":
+        full(source, 2 * ls + 1, 2 * lt - 1);
+        break;
+      case "branch":
+        part(source, 2 * ls + 1);
+        part(target, 2 * ls + 1);
+        full(target, 2 * ls + 2, 2 * lt - 1);
+        break;
+      case "merge":
+        full(source, 2 * ls + 1, 2 * lt - 2);
+        part(source, 2 * lt - 1);
+        part(target, 2 * lt - 1);
+        break;
+      case "detour":
+        part(source, 2 * ls + 1);
+        part(via, 2 * ls + 1);
+        full(via, 2 * ls + 2, 2 * lt - 2);
+        part(via, 2 * lt - 1);
+        part(target, 2 * lt - 1);
+        break;
     }
+    return out;
+  };
+  const unused = (
+    from: string,
+    to: string,
+    wanted: [number, number, boolean][],
+  ) =>
+    wanted.every(([track, slot, full]) =>
+      (uses.get(`${track}:${slot}`) ?? []).every(
+        (use) => use.from === from || use.to === to || (!full && !use.full),
+      ),
+    );
+  const reserve = (
+    from: string,
+    to: string,
+    wanted: [number, number, boolean][],
+  ) => {
+    for (const [track, slot, full] of wanted) {
+      const key = `${track}:${slot}`;
+      uses.set(key, [...(uses.get(key) ?? []), { from, to, full }]);
+    }
+  };
+
+  // Straight track has no other way, so it is laid first; the rest follow
+  // in ticket order, each taking the first way that is clear and free.
+  const pairs = ids.flatMap((id) =>
+    (deps.get(id) ?? []).map((from) => ({ from, to: id })),
+  );
+  const chosen = new Map<string, Edge>();
+  const choose = (from: string, to: string, laidStraight: boolean) => {
+    const span: [number, number] = [layer.get(from) ?? 0, layer.get(to) ?? 0];
+    const [ls, lt] = span;
+    const [source, target] = [lane.get(from) ?? 0, lane.get(to) ?? 0];
+    const take = (route: Edge["route"], via = 0) => {
+      const wanted = runs(route, span, [source, target, via]);
+      if (!unused(from, to, wanted)) return false;
+      reserve(from, to, wanted);
+      chosen.set(
+        `${from}>${to}`,
+        route === "detour" ? { from, to, route, via } : { from, to, route },
+      );
+      return true;
+    };
+    if (source === target && clear(source, ls, lt)) {
+      if (laidStraight) take("straight");
+      return;
+    }
+    if (laidStraight) return;
+    if (source !== target) {
+      // A track that carries on past its station branches off near it; one
+      // that ends there flows into the ticket that needs it.
+      const routes = straight.has(from)
+        ? (["branch", "merge"] as const)
+        : (["merge", "branch"] as const);
+      for (const route of routes)
+        if (clear(route === "branch" ? target : source, ls, lt) && take(route))
+          return;
+    }
+    let via = 0;
+    while (
+      via === source ||
+      via === target ||
+      !clear(via, ls, lt) ||
+      !take("detour", via)
+    )
+      via++;
+    lanes = Math.max(lanes, via + 1);
+  };
+  for (const { from, to } of pairs) choose(from, to, true);
+  for (const { from, to } of pairs) choose(from, to, false);
+  const edges = pairs.flatMap(
+    ({ from, to }) => chosen.get(`${from}>${to}`) ?? [],
+  );
 
   const layers = stations.reduce((max, s) => Math.max(max, s.layer + 1), 0);
   return { stations, edges, free, layers, lanes };
