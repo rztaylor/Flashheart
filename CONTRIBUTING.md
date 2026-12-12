@@ -24,7 +24,7 @@ can be placed on the roadmap.
 
 ## Checks
 
-Requires Go 1.26.6+ and Node.js 22+.
+Requires Go 1.27.4+ and Node.js 22+.
 
 ```sh
 scripts/check.sh    # frontend lint, unit tests and build; Go format, vet, tests, -race, build

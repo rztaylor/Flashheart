@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The project follows
 
 ## Unreleased
 
+### Changed
+
+- **Building Flashheart now needs Go 1.27.4 or later.** The release
+  binaries are built with it too.
+
 ### Fixed
 
 - **Workstream tracks no longer look joined where they only cross.**
