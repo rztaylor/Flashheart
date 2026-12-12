@@ -42,6 +42,28 @@ function Opener({
   );
 }
 
+// WithField opens a dialog whose field is marked to take focus.
+function WithField() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        New
+      </button>
+      {open ? (
+        <Dialog title="New thing" onClose={() => setOpen(false)}>
+          <TextInput
+            aria-label="Title"
+            value=""
+            onChange={() => undefined}
+            autoFocus
+          />
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
 // The decision dialog: modal, named by its title, closed by Escape or its
 // Close button without closing the panel underneath, and focus returns to
 // whatever opened it.
@@ -105,26 +127,6 @@ describe("Dialog", () => {
         this.setAttribute("open", "");
         this.querySelector<HTMLElement>("button")?.focus();
       });
-    function WithField() {
-      const [open, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            New
-          </button>
-          {open ? (
-            <Dialog title="New thing" onClose={() => setOpen(false)}>
-              <TextInput
-                aria-label="Title"
-                value=""
-                onChange={() => undefined}
-                autoFocus
-              />
-            </Dialog>
-          ) : null}
-        </>
-      );
-    }
     render(<WithField />);
     await user.click(screen.getByRole("button", { name: "New" }));
     expect(document.activeElement).toBe(
