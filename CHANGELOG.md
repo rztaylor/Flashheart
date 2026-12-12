@@ -15,7 +15,10 @@ All notable changes to this project are documented here. The project follows
   ticket they share, and a track passing across another is drawn as a
   bridge. A link that a longer chain of tickets already implies is no
   longer drawn. Track is never dotted any more: a ticket on hold shows
-  the no-entry sign instead (FH-200).
+  the no-entry sign instead (FH-200). A ticket that feeds several tickets
+  stacked in the next column, or several that feed one, now branches
+  off or merges onto a single trunk instead of a ladder of parallel
+  lines (FH-201).
 
 ## [0.5.0] - 2026-10-24
 

@@ -1,7 +1,9 @@
 // routeTracks draws a laid-out railway graph (graph.ts) as track (VIEW-4,
-// ui-layout.md §4, FH-200). Every track that changes rows in the gap
-// between two columns gets its own vertical lane there, and the gap widens
-// to fit them. Tracks touch only where they leave or enter the same
+// ui-layout.md §4, FH-200, FH-201). Tracks that change rows in the gap
+// between two columns get a vertical lane there, and the gap widens to fit
+// them: tracks leaving one station on one row share a trunk and branch off
+// it, as do tracks entering one station on one row, and every other track
+// has a lane of its own. Tracks touch only where they leave or enter the same
 // station; anywhere else one crosses another, the crossing is a bridge.
 // Lanes in a gap are ordered so that no track ends on another unrelated
 // one and as few cross as possible; where two tracks swap rows in the same
@@ -66,14 +68,16 @@ interface Turn {
   b: number;
 }
 
-// A bundle is the tracks turning together in one gap: same rows, and the
-// same station at one end, so they lie on top of each other anyway.
+// A bundle is the tracks turning together in one gap on one lane: those
+// leaving the same station on the same row (a branch off one trunk), or
+// those entering the same station on the same row (a merge onto one
+// trunk). as are the rows it leaves, bs the rows it reaches; a simple
+// bundle has one of each, and only a simple bundle can become a dogleg.
 interface Bundle {
-  a: number;
-  b: number;
+  as: number[];
+  bs: number[];
   edges: number[];
-  froms: Set<string>;
-  tos: Set<string>;
+  turns: { a: number; b: number; from: string; to: string }[];
 }
 
 // A slot is one lane in a gap: a bundle's whole turn, or one half of a
@@ -125,8 +129,10 @@ export function routeTracks(layout: Layout): Tracks {
   });
 
   // Order each gap's lanes, then place the columns around them.
-  const plans = turns.map((list, gap) =>
-    planGap(list, passes[gap] ?? [], layout.edges),
+  const plans = turns.map(
+    (list, gap) =>
+      planGap(list, passes[gap] ?? [], layout.edges, true) ??
+      (planGap(list, passes[gap] ?? [], layout.edges, false) as Plan),
   );
   const columns: number[] = [];
   let x = 0;
@@ -177,50 +183,75 @@ export function routeTracks(layout: Layout): Tracks {
   };
 }
 
+type Plan = NonNullable<ReturnType<typeof planGap>>;
+
 // planGap bundles a gap's turns and puts them in lanes, left to right.
-// A bundle leaving row y must have left it before an unrelated one reaches
-// it, or the second would seem to carry on from the first; when that
-// cannot hold for every pair, the fewest bundles possible become doglegs.
-// Among the orders that work, the one with the fewest crossings wins.
-function planGap(list: Turn[], passing: number[], edges: Edge[]) {
+// With trunks, tracks leaving one station on one row share a lane, as do
+// tracks entering one station on one row; without, a bundle's tracks must
+// also share both rows. A bundle leaving row y must have left it before an
+// unrelated one reaches it, or the second would seem to carry on from the
+// first; when that cannot hold for every pair, the fewest bundles possible
+// become doglegs. Among the orders that work, the one with the fewest
+// crossings wins. It gives up (undefined) when only a trunk could become
+// the dogleg, so the gap can be planned again without trunks.
+function planGap(
+  list: Turn[],
+  passing: number[],
+  edges: Edge[],
+  trunks: boolean,
+) {
   const bundles: Bundle[] = [];
   const bundleOf = new Map<number, number>();
-  for (const turn of list) {
-    const edge = edges[turn.edge];
-    if (!edge) continue;
-    let index = bundles.findIndex(
-      (b) =>
-        b.a === turn.a &&
-        b.b === turn.b &&
-        (b.froms.has(edge.from) || b.tos.has(edge.to)),
-    );
-    if (index < 0) {
-      index = bundles.length;
-      bundles.push({
-        a: turn.a,
-        b: turn.b,
-        edges: [],
-        froms: new Set(),
-        tos: new Set(),
-      });
+  const group = (turns: Turn[], key: (turn: Turn, edge: Edge) => string) => {
+    const groups = new Map<string, Turn[]>();
+    for (const turn of turns) {
+      const edge = edges[turn.edge];
+      if (!edge) continue;
+      const k = key(turn, edge);
+      groups.set(k, [...(groups.get(k) ?? []), turn]);
     }
-    const bundle = bundles[index] as Bundle;
-    bundle.edges.push(turn.edge);
-    bundle.froms.add(edge.from);
-    bundle.tos.add(edge.to);
-    bundleOf.set(turn.edge, index);
-  }
-  const related = (p: Bundle, q: Bundle) =>
-    [...p.froms].some((id) => q.froms.has(id)) ||
-    [...p.tos].some((id) => q.tos.has(id));
-  // before[q] lists the bundles that must leave q's arrival row first.
+    return [...groups.values()];
+  };
+  const add = (members: Turn[]) => {
+    const index = bundles.length;
+    const bundle: Bundle = {
+      as: [],
+      bs: [],
+      edges: [],
+      turns: [],
+    };
+    for (const turn of members) {
+      const edge = edges[turn.edge] as Edge;
+      if (!bundle.as.includes(turn.a)) bundle.as.push(turn.a);
+      if (!bundle.bs.includes(turn.b)) bundle.bs.push(turn.b);
+      bundle.edges.push(turn.edge);
+      bundle.turns.push({ a: turn.a, b: turn.b, from: edge.from, to: edge.to });
+      bundleOf.set(turn.edge, index);
+    }
+    bundles.push(bundle);
+  };
+  const rows = (turn: Turn) => (trunks ? `${turn.a}` : `${turn.a}>${turn.b}`);
+  const alone: Turn[] = [];
+  for (const members of group(list, (turn, e) => `${e.from}@${rows(turn)}`))
+    if (members.length > 1) add(members);
+    else alone.push(...members);
+  const intoRows = (turn: Turn) =>
+    trunks ? `${turn.b}` : `${turn.a}>${turn.b}`;
+  for (const members of group(alone, (turn, e) => `${e.to}@${intoRows(turn)}`))
+    add(members);
+
+  // before[q] lists the bundles that must leave a row first because q
+  // brings a track to it that shares no station with one leaving it.
+  const clash = (p: Bundle, q: Bundle) =>
+    p.turns.some((s) =>
+      q.turns.some((u) => s.a === u.b && s.from !== u.from && s.to !== u.to),
+    );
   const before = bundles.map((q, qi) =>
-    bundles.flatMap((p, pi) =>
-      pi !== qi && p.a === q.b && !related(p, q) ? [pi] : [],
-    ),
+    bundles.flatMap((p, pi) => (pi !== qi && clash(p, q) ? [pi] : [])),
   );
 
   const best = search(bundles, before, passing);
+  if (!best) return undefined;
   const order = best.order;
   const index = new Map(
     order.map((slot, i) => [`${slot.bundle}${slot.part}`, i]),
@@ -237,7 +268,7 @@ function planGap(list: Turn[], passing: number[], edges: Edge[]) {
     mid(bundle: number) {
       const b = bundles[bundle] as Bundle;
       const k = Math.max(0, doglegs.indexOf(bundle));
-      return rowY(Math.min(b.a, b.b)) + LANE / 2 + k * CHANNEL;
+      return rowY(Math.min(...b.as, ...b.bs)) + LANE / 2 + k * CHANNEL;
     },
   };
 }
@@ -245,8 +276,9 @@ function planGap(list: Turn[], passing: number[], edges: Edge[]) {
 // search places a gap's lanes left to right. At each step it takes, of the
 // lanes free to go next, the one that adds the fewest crossings with those
 // already placed (rows that track passes straight through are crossed
-// whatever the order, so they do not count). When none is free, the bundle
-// most others wait on becomes a dogleg: its first half can go at once.
+// whatever the order, so they do not count). When none is free, the simple
+// bundle most others wait on becomes a dogleg: its first half can go at
+// once. With no simple bundle to split it gives up (undefined).
 function search(bundles: Bundle[], before: number[][], passing: number[]) {
   const through = new Set(passing.map((row) => row * 2));
   const doglegs = new Set<number>();
@@ -259,14 +291,16 @@ function search(bundles: Bundle[], before: number[][], passing: number[]) {
   const ready = (slot: Slot) =>
     (slot.part !== "R" || has(slot.bundle, "L")) &&
     (slot.part === "L" || (before[slot.bundle] ?? []).every(left));
-  // Rows count in halves, so a dogleg's step sits between two rows.
+  const of = (bundle: number) => bundles[bundle] as Bundle;
+  // Rows count in halves, so a dogleg's step sits between two rows. A
+  // dogleg is always simple: one row each side.
+  const step = (b: Bundle) => Math.min(...b.as, ...b.bs) * 2 + 1;
   const rows = (slot: Slot) => {
-    const b = bundles[slot.bundle] as Bundle;
-    const [ya, yb] = [b.a * 2, b.b * 2];
-    const mid = Math.min(ya, yb) + 1;
-    if (slot.part === "L") return [ya, mid];
-    if (slot.part === "R") return [mid, yb];
-    return [ya, yb];
+    const b = of(slot.bundle);
+    if (slot.part === "L") return [(b.as[0] ?? 0) * 2, step(b)];
+    if (slot.part === "R") return [step(b), (b.bs[0] ?? 0) * 2];
+    const all = [...b.as, ...b.bs].map((row) => row * 2);
+    return [Math.min(...all), Math.max(...all)];
   };
   const within = (y: number, [p, q]: number[]) =>
     !through.has(y) &&
@@ -274,26 +308,30 @@ function search(bundles: Bundle[], before: number[][], passing: number[]) {
     y < Math.max(p ?? 0, q ?? 0);
   const cost = (slot: Slot) => {
     const span = rows(slot);
-    const b = bundles[slot.bundle] as Bundle;
+    const b = of(slot.bundle);
     let total = 0;
     for (const [at, other] of order.entries()) {
-      const o = bundles[other.bundle] as Bundle;
+      const o = of(other.bundle);
       // Its vertical crosses track already running on to the right: a
-      // placed lane's arrival row, or a dogleg's step not yet finished.
-      if (other.part !== "L" && within(o.b * 2, span)) total++;
+      // placed lane's arrival rows, or a dogleg's step not yet finished.
+      if (other.part !== "L")
+        for (const row of o.bs) if (within(row * 2, span)) total++;
       if (other.part === "L" && !has(other.bundle, "R"))
-        if (within(Math.min(o.a, o.b) * 2 + 1, span)) total++;
+        if (within(step(o), span)) total++;
       // Track coming from the left crosses every placed vertical.
-      if (slot.part !== "R" && within(b.a * 2, rows(other))) total++;
+      if (slot.part !== "R")
+        for (const row of b.as) if (within(row * 2, rows(other))) total++;
       if (
         slot.part === "R" &&
         at > order.findIndex((s) => s.bundle === slot.bundle) &&
-        within(Math.min(b.a, b.b) * 2 + 1, rows(other))
+        within(step(b), rows(other))
       )
         total++;
     }
     return total;
   };
+  const simple = (bundle: number) =>
+    of(bundle).as.length === 1 && of(bundle).bs.length === 1;
   while (waiting.length > 0) {
     let best = -1;
     let lowest = Infinity;
@@ -306,12 +344,12 @@ function search(bundles: Bundle[], before: number[][], passing: number[]) {
       // Split the single lane that most waiting lanes need out of the way.
       const need = (bundle: number) =>
         waiting.filter((s) => (before[s.bundle] ?? []).includes(bundle)).length;
-      const singles = waiting.filter((s) => s.part === "S");
+      const singles = waiting.filter((s) => s.part === "S" && simple(s.bundle));
       const split = singles.reduce(
         (top, s) => (need(s.bundle) > need(top.bundle) ? s : top),
         singles[0] as Slot,
       );
-      if (!split) break;
+      if (!split) return undefined;
       doglegs.add(split.bundle);
       waiting.splice(
         waiting.indexOf(split),
