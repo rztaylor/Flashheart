@@ -6,7 +6,7 @@ import { TransitLine } from "./TransitLine";
 
 // Station states of docs/dev/specs/ui-layout.md §4: a check only for a
 // finished ticket, review served but unchecked, a next stop for every ticket
-// that can start, held rings for tickets held from outside the line, and a
+// that can start, a no-entry sign for tickets held from outside the line, and a
 // dashed missing station; every station names its column in a pill.
 const ticket = (
   id: string,
@@ -115,6 +115,33 @@ describe("TransitLine track", () => {
     expect(graph).toContain('data-track="ahead"');
     // FH-4 is held from outside the line, so its track is suspended.
     expect(graph).toContain('data-track="suspended"');
+  });
+
+  it("draws a crossing as a bridge cut into the track beneath", () => {
+    // FH-3 needs FH-1 and FH-2; FH-4 needs only FH-1, so the track from
+    // FH-1 down to FH-4 crosses the one from FH-2 up to FH-3 (FH-200).
+    const crossing = render([
+      ticket("FH-1", "done"),
+      ticket("FH-2", "done"),
+      ticket("FH-3", "backlog", { dependsOn: ["FH-1", "FH-2"] }),
+      ticket("FH-4", "backlog", { dependsOn: ["FH-1"] }),
+    ]);
+    expect(crossing.match(/data-bridge=/g)).toHaveLength(1);
+    expect(crossing).toContain('fill="var(--route-surface)"');
+    expect(graph).not.toContain("data-bridge");
+  });
+
+  it("draws track on hold like any track ahead, never dotted", () => {
+    const held = graph.match(/<g data-track="suspended"[^>]*>/)?.[0] ?? "";
+    expect(held).toContain('stroke="var(--fh-line-1)"');
+    expect(held).toContain('stroke-opacity="0.35"');
+    expect(graph).not.toContain("stroke-dasharray");
+  });
+
+  it("marks a held station with the no-entry sign, not a dashed ring", () => {
+    const held = station("FH-4");
+    expect(held).toContain('data-icon="blocked"');
+    expect(held).not.toContain("border-dashed");
   });
 
   it("names a dependency outside the line above its station", () => {
