@@ -2,7 +2,8 @@
 
 Owns the Workstreams view (VIEW-4, `docs/dev/specs/ui-layout.md` §4): each
 workstream as a route card with its stations on a railway graph
-(`graph.ts`), independent stations below, status, progress and notes;
+(`graph.ts` places it, `tracks.ts` routes track),
+independent stations below, status, progress and notes;
 collapsing a finished one (`collapse.ts`); opening stations in the card
 panel, reordering independent ones (EDIT-4); and its load states.
 

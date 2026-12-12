@@ -141,34 +141,34 @@ describe("MarkdownEditor", () => {
   });
 });
 
+// Saver reads its value as the page's save does: from its last render.
+function Saver({ onSave }: { onSave(value: string): void }) {
+  const [value, setValue] = useState("Old text");
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: stands in for the page's key handling.
+    <div
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey))
+          onSave(value);
+      }}
+    >
+      <MarkdownEditor
+        label="Description"
+        value={value}
+        onChange={setValue}
+        context={context}
+        keys={keys}
+        autoFocus={false}
+      />
+    </div>
+  );
+}
+
 // A save key pressed right after an edit saves that edit (FH-142). Events
 // inside the editor's shadow root leave window.event unset, so React would
 // schedule their state as a later task, and a Ctrl+Enter delivered first
 // would save (or close) the draft as it was.
 describe("MarkdownEditor reporting changes", () => {
-  // Saver reads its value as the page's save does: from its last render.
-  function Saver({ onSave }: { onSave(value: string): void }) {
-    const [value, setValue] = useState("Old text");
-    return (
-      // biome-ignore lint/a11y/noStaticElementInteractions: stands in for the page's key handling.
-      <div
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.ctrlKey || event.metaKey))
-            onSave(value);
-        }}
-      >
-        <MarkdownEditor
-          label="Description"
-          value={value}
-          onChange={setValue}
-          context={context}
-          keys={keys}
-          autoFocus={false}
-        />
-      </div>
-    );
-  }
-
   it("has the page's state up to date before the next key", async () => {
     const onSave = vi.fn();
     const result = render(<Saver onSave={onSave} />);
