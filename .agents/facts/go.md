@@ -2,7 +2,7 @@
 
 - Module: `github.com/rztaylor/flashheart`. Decision needed: GitHub repository
   name and visibility (`rztaylor/Flashheart` assumed).
-- Minimum toolchain: Go 1.26.6, required by Singleserve v0.2.2.
+- Minimum toolchain: Go 1.27.4 (Singleserve v0.2.2 needs at least 1.26.6).
 - Entrypoint: `cmd/flashheart`. Implementation under `internal/`; no public
   `pkg/` API is intended.
 - Every hand-written package has a concise `doc.go` ownership contract.

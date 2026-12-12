@@ -1,6 +1,6 @@
 module github.com/rztaylor/flashheart
 
-go 1.26.6
+go 1.27.4
 
 require (
 	github.com/fsnotify/fsnotify v1.10.1
