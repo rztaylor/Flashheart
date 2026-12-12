@@ -2562,6 +2562,17 @@ either side of it.
   cut one. Track into a held station is drawn like any track ahead, and
   the station itself shows the no-entry sign, the board's one symbol for
   blocked (FH-148), instead of a dashed ring.
+- **Shared trunks** (FH-201, the user's review). A lane each made a
+  ticket that feeds a stack of tickets (or a stack that feeds one) a
+  ladder of parallel lines saying nothing more than one would. Tracks
+  that leave the same station on the same row now share one vertical
+  trunk in the gap and branch off it at each row; tracks that enter the
+  same station on the same row merge onto one trunk. The ordering rule
+  is checked track by track, so two trunks that share a far station do
+  not excuse an unrelated meeting. Only a single track can become a
+  dogleg; a gap that would need a trunk to step across is planned again
+  with a lane per track. Over 2,000 random lines no unrelated tracks
+  meet (two did before) and gaps are a little narrower.
 
 Options: colour or offset each track (rejected: the line colour is the
 workstream's, and offset parallel lines still meet at bends); highlight a
