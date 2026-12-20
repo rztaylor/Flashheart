@@ -16,6 +16,14 @@ All notable changes to this project are documented here. The project follows
   take a former key. This is the groundwork for merging one project into
   another (FH-203).
 
+- **See what merging one project into another would do.** A preview
+  lists the tickets (live and archived) and workstreams that would move,
+  workstreams renamed because the other project already has their name,
+  the repositories added and the keys the project keeps, and says why a
+  merge cannot be made, such as an agent still working in the project.
+  The merge goes ahead only if nothing it showed has changed since
+  (FH-204).
+
 ### Changed
 
 - **Building Flashheart now needs Go 1.27.4 or later.** The release

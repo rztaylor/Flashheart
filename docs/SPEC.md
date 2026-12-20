@@ -149,6 +149,18 @@ watches the root and keeps an in-memory index; the UI is optional.
   **Needs you** count, sorted by most recent activity; **All projects** shows
   every project's tickets and runs together. A project's Needs you count is
   what the Needs you filter shows for it (`VIEW-2`, FH-186).
+- `PRJ-7` A live project can be merged into another live project with a
+  key of its own: its tickets, live and archived, and its workstreams join
+  the target keeping their ids, and the target owns the source's keys as
+  former keys (`KEY-1`, FH-203). Before anything moves, a preview lists
+  the tickets that move, workstreams renamed because the target has their
+  slug (`<source key in lower case>-<slug>`), repositories added and the
+  keys the target will own, and refuses with a reason when the projects
+  are the same, either is missing or archived, the target has no key, a
+  live session works in the source or holds a claim on one of its
+  tickets, or an id would exist twice. The merge is made only with the
+  preview's token, refused once either project has changed what the
+  preview showed (`board-format.md` §Merging projects).
 
 ### 6.2 Storage (`STO`)
 
