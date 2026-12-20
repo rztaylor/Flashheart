@@ -55,6 +55,11 @@ Flashheart tool calls, never turns, edits or permission prompts.
   `run` argument it has not seen only when it follows the grammar.
 - **Project**: from the hook payload's `cwd` (`PRJ-2`): find the git common
   directory, take its parent's basename; apply the collision rule (`PRJ-3`).
+  When neither the name nor its collision name records the repository but
+  another project's `repos` lists it (a merged project's repository,
+  `PRJ-7`), the session works in that project and nothing is created; a
+  project recording it under its own name is checked first, so the common
+  case reads one `project.yaml`.
   A bare repository (`repo.git`) names itself (`repo`); a submodule, whose
   git directory sits under its parent's `.git/modules/`, is its own
   checkout. Names are made safe for a directory (other characters become
@@ -73,7 +78,9 @@ Flashheart tool calls, never turns, edits or permission prompts.
   `git` subprocess on the hot path); detached HEAD records the short SHA.
 - Resolution results are cached per `cwd` in
   `<root>/.flashheart/cache/cwd.json` with the HEAD file's mtime as the
-  validator, so most hooks do no git work. The one exception is the
+  validator, so most hooks do no git work. The cache holds the repository
+  and its directory name, never a project, so a merge or rename of the
+  project leaves it valid. The one exception is the
   worktree check at a session's turn end and end (§4), which runs a bounded
   `git status` (and `git log` when HEAD moved) without optional locks.
 
