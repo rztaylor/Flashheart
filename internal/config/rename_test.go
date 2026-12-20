@@ -52,3 +52,52 @@ func TestUIRenameWorkstream(t *testing.T) {
 		t.Error("a slug no preference names changed them")
 	}
 }
+
+// TestUIMergeProject: a merged project's preferences move to the target
+// with its renamed workstreams (FH-205): its expanded list joins the
+// target's, its scope is taken only when the target has none, and its
+// own entries go. The UI it was given is left as it was.
+func TestUIMergeProject(t *testing.T) {
+	t.Parallel()
+
+	ui := UI{
+		Scopes: map[string]Scope{
+			"ccp": {View: "table", Workstream: Choice{Include: []string{"ui", "api"}}},
+			"all": {Workstream: Choice{Exclude: []string{"ui"}}},
+		},
+		ExpandedWorkstreams: map[string][]string{"ccp": {"ui", "api"}, "com": {"ui", "billing"}},
+	}
+	renames := map[string]string{"ui": "ccp-ui"}
+	next, changed := ui.MergeProject("ccp", "com", renames)
+	if !changed {
+		t.Fatal("not changed")
+	}
+	if _, ok := next.Scopes["ccp"]; ok {
+		t.Error("the source's scope stayed")
+	}
+	if got := next.Scopes["com"]; got.View != "table" || !slices.Equal(got.Workstream.Include, []string{"ccp-ui", "api"}) {
+		t.Errorf("com scope = %+v", got)
+	}
+	if got := next.Scopes["all"].Workstream.Exclude; !slices.Equal(got, []string{"ui"}) {
+		t.Errorf("all = %v, want it kept", got)
+	}
+	if _, ok := next.ExpandedWorkstreams["ccp"]; ok {
+		t.Error("the source's expanded list stayed")
+	}
+	if got := next.ExpandedWorkstreams["com"]; !slices.Equal(got, []string{"ui", "billing", "ccp-ui", "api"}) {
+		t.Errorf("com expanded = %v", got)
+	}
+	if _, ok := ui.Scopes["ccp"]; !ok || len(ui.ExpandedWorkstreams["com"]) != 2 {
+		t.Error("the original preferences changed")
+	}
+
+	// The target's own scope is kept.
+	ui.Scopes["com"] = Scope{View: "board"}
+	next, _ = ui.MergeProject("ccp", "com", renames)
+	if got := next.Scopes["com"]; got.View != "board" || len(got.Workstream.Include) != 0 {
+		t.Errorf("com scope = %+v, want the target's own", got)
+	}
+	if _, changed := (UI{}).MergeProject("ccp", "com", renames); changed {
+		t.Error("preferences without the source changed")
+	}
+}

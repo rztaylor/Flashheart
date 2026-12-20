@@ -23,6 +23,14 @@ All notable changes to this project are documented here. The project follows
   merge cannot be made, such as an agent still working in the project.
   The merge goes ahead only if nothing it showed has changed since
   (FH-204).
+- **Merge one project into another, keeping its ticket ids.** Every
+  ticket, live and archived, moves with its history, comments, review
+  and attachments; workstreams move too, renamed where the other project
+  already has the name. The project keeps the merged project's key, so
+  its tickets keep their ids and dependencies on them from other projects
+  still work. A merge cut short by a crash finishes the next time
+  Flashheart serves the board (FH-205). The board and command line
+  controls follow.
 
 ### Changed
 

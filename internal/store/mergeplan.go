@@ -155,6 +155,9 @@ func (s *Store) PlanProjectMerge(source, target string, live LiveSessions) (Merg
 		plan.refuse(RefuseSameProject, "a project cannot be merged into itself; choose another target")
 		return plan, nil
 	}
+	if unfinished := s.unfinishedMerge(); unfinished != "" {
+		plan.refuse(RefuseUnfinished, "%s", unfinished)
+	}
 	_, fsys, err := s.handle()
 	if err != nil {
 		return MergePlan{}, err
