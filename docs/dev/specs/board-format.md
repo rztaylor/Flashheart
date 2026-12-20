@@ -74,8 +74,18 @@ Rules:
   under the project lock from `next_id` in `project.yaml` (never lower than
   one past the highest existing, archived or retired number), and are never reused or
   renumbered.
-- Ids are global across the root because keys are unique, so references never
-  need a project prefix.
+- A project may also own ids under keys it used to have, listed as
+  `former_keys` in `project.yaml` (FH-203, D91): a project merged into
+  another leaves its tickets their ids. A ticket under a former key belongs
+  to the project as fully as one under its key: no key-mismatch warning,
+  and every tool, the board and the archive find it by id. New tickets are
+  numbered under the current key only, and ids under a former key do not
+  move `next_id`. A former key is as taken as a key: no other project may
+  choose it, live, archived or deleted (a deleted project's former keys are
+  retired with its key), and a project whose key or former key another
+  project also lists warns on both.
+- Ids are global across the root because keys, current and former, are
+  unique, so references never need a project prefix.
 
 ## Ticket
 
@@ -656,6 +666,7 @@ added in the same write as the ticket it was replaced in, with no
 
 ```yaml
 key: FH                   # ticket id prefix (KEY-1); unique; absent until chosen (KEY-5)
+former_keys: [FHX]        # keys the project used to have; it owns their ids, new ids use key (FH-203); absent when none
 next_id: 43               # next ticket number (KEY-2)
 retired: [FH-7]           # permanently deleted ids, never reused (EDIT-8); absent until a delete
 name: Flashheart          # display name; defaults to the directory name
@@ -668,11 +679,13 @@ image: image.png          # the project's badge image, a file in this folder (FH
 ```
 
 Flashheart edits only the fields it writes (`key`, `next_id`, `retired`,
-`repos`, `image`), adding a missing one at the end, and keeps every other
+`repos`, `image`, `former_keys`), adding a missing one at the end, and keeps every other
 line, the file's line endings and a byte-order mark (`STO-2`). Every
 reader treats problems alike: a file that does not parse contributes
 nothing, and a field of the wrong type or an invalid key is ignored; the
-board shows each as a project warning. A list may be written as a single
+board shows each as a project warning. A `former_keys` entry that is not a
+valid key, repeats an earlier one or is the project's own key is ignored
+the same way. A list may be written as a single
 value. A list that cannot be read is never replaced: adopting a repository
 or retiring an id is refused until it is repaired.
 

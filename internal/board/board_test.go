@@ -483,3 +483,51 @@ func TestInProgressOnBranch(t *testing.T) {
 		t.Fatalf("InProgressOnBranch(\"\") = %v", got)
 	}
 }
+
+func TestAProjectOwnsIDsUnderItsFormerKeys(t *testing.T) {
+	t.Parallel()
+
+	project := Project{Name: "com", Key: "COM", FormerKeys: []string{"CCP"}, Tickets: []Ticket{
+		ParseTicket("COM-1-a", ticketMD("id: COM-1\nstatus: backlog\n", "# A\n")),
+		ParseTicket("CCP-3-b", ticketMD("id: CCP-3\nstatus: backlog\n", "# B\n")),
+		ParseTicket("NG-4-c", ticketMD("id: NG-4\nstatus: backlog\n", "# C\n")),
+	}}
+	CheckProject(&project)
+	if slices.ContainsFunc(project.Tickets[1].Warnings, func(w string) bool { return strings.Contains(w, "uses key") }) {
+		t.Errorf("former-key ticket warnings = %q", project.Tickets[1].Warnings)
+	}
+	if !slices.ContainsFunc(project.Tickets[2].Warnings, func(w string) bool { return strings.Contains(w, "uses key NG but this project's key is COM") }) {
+		t.Errorf("foreign key warnings = %q", project.Tickets[2].Warnings)
+	}
+	for id, want := range map[string]bool{"COM-1": true, "CCP-3": true, "NG-4": false, "CCP": false, "": false} {
+		if got := project.HasKeyOf(id); got != want {
+			t.Errorf("HasKeyOf(%q) = %v, want %v", id, got, want)
+		}
+	}
+	if !project.HasKey("CCP") || !project.HasKey("COM") || project.HasKey("NG") || project.HasKey("") {
+		t.Error("HasKey does not cover the key and former keys only")
+	}
+	if got := project.Keys(); !slices.Equal(got, []string{"COM", "CCP"}) {
+		t.Errorf("Keys() = %q", got)
+	}
+}
+
+func TestCheckKeysWarnsWhenAFormerKeyClashes(t *testing.T) {
+	t.Parallel()
+
+	b := Board{Projects: []Project{
+		{Name: "com", Key: "COM", FormerKeys: []string{"CCP"}},
+		{Name: "ccp", Key: "CCP"},
+		{Name: "ops", Key: "OPS", FormerKeys: []string{"CCP"}},
+		{Name: "quiet", Key: "QT"},
+	}}
+	CheckKeys(&b)
+	for _, index := range []int{0, 1, 2} {
+		if len(b.Projects[index].Warnings) != 1 || !strings.Contains(b.Projects[index].Warnings[0], "key CCP is also used by") {
+			t.Errorf("project %s warnings = %q", b.Projects[index].Name, b.Projects[index].Warnings)
+		}
+	}
+	if len(b.Projects[3].Warnings) != 0 {
+		t.Errorf("project quiet warnings = %q", b.Projects[3].Warnings)
+	}
+}

@@ -11,6 +11,7 @@ import type { AuthenticatedFetch } from "../api/client";
 import type { ToastMessage } from "../components/Toast";
 import { type Movable, useEditing } from "../features/editing/useEditing";
 import { linesByProject } from "../model/lines";
+import { projectKeys } from "../model/markdown";
 import { placeCard } from "../model/order";
 import { moveRemark, nextRemark } from "../model/remarks";
 import type { Scope } from "../model/scopes";
@@ -119,10 +120,7 @@ export function useBoardData({
       new Map(summaries.map((project) => [project.name, project.workstreams])),
     [summaries],
   );
-  const keys = useMemo(
-    () => new Set(summaries.map((project) => project.key)),
-    [summaries],
-  );
+  const keys = useMemo(() => projectKeys(summaries), [summaries]);
 
   return {
     revision,

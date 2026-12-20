@@ -151,6 +151,8 @@ export interface ProjectSummary {
   displayName: string;
   key: string;
   keyDerived: boolean;
+  // Keys the project used to have: its ids may use them too (FH-203).
+  formerKeys?: string[];
   repos: string[];
   counts: Record<Column, number>;
   needsRepair: number;
@@ -454,6 +456,7 @@ function isSummary(value: unknown): value is ProjectSummary {
     isString(value.displayName) &&
     isString(value.key) &&
     isBoolean(value.keyDerived) &&
+    isOptional(isStringArray)(value.formerKeys) &&
     isStringArray(value.repos) &&
     isRecord(value.counts) &&
     COLUMNS.every(

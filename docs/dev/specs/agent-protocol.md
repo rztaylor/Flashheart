@@ -816,8 +816,8 @@ agent meets one rule for every write.
 
 **Another project's board (FH-46).** `create_ticket` and
 `update_workstream` take an optional `project` (a name, or a key the
-project owns), as `set_project_key` does; the ticket tools name their
-project by the ticket id's key. A write to another project keeps the
+project owns, current or former), as `set_project_key` does; the ticket
+tools name their project by the ticket id's key. A write to another project keeps the
 policy above: the caller is resolved from its own worktree as for any
 write (a write may start its run there, step 6), the events are recorded
 in the project written to under the caller's run, and the new ticket's
@@ -940,7 +940,8 @@ a ticket held by another live run (other than the caller's own session or
 subagents) fail with `claimed`.
 
 Every `ticket` argument is a ticket id (`FH-42`); the id's key names the
-project, so no `project` argument is needed: `update_ticket` and the other
+project, the one whose key or former key it is (board-format §Ticket ids),
+so no `project` argument is needed: `update_ticket` and the other
 ticket tools already work on any project's ticket. A tool that names no
 ticket (`create_ticket`, `update_workstream`, `set_project_key`,
 `list_tickets`, `board_context`) takes `project` instead. `checkpoint`
@@ -1506,6 +1507,13 @@ one, and `serve` records an answer in the session's chat or a session
 that ended with it open. When the entry cannot be written, `ask_human`
 still asks and its result carries one line saying so. No tool input,
 event or skill text changes, so the version stays 2.
+
+Additive change within version 2 (D91, FH-203, 2026-12-20): a project
+can list `former_keys` in `project.yaml`; the ticket tools find a ticket
+numbered under one, `project` accepts one, and the keys in use that
+`board_context` lists include them. Ids that were not found before are
+found now; no tool input, output field, event or skill text changes, so
+the version stays 2.
 
 Additive changes within version 1: `create_workstream`, workstream
 membership kept in step by the ticket tools (§7.4), and `board_context`
