@@ -56,11 +56,7 @@ export interface QuestionEntry extends Dated {
 }
 
 export type QuestionState =
-  | "open"
-  | "answered"
-  | "in-session"
-  | "ended"
-  | "unanswered";
+  "open" | "answered" | "in-session" | "ended" | "unanswered";
 
 export interface HandoffEntry extends Dated {
   kind: "handoff";
@@ -105,11 +101,7 @@ export interface HistoryEntry extends Dated {
 }
 
 export type ActivityEntry =
-  | NoteEntry
-  | QuestionEntry
-  | HandoffEntry
-  | CommentEntry
-  | HistoryEntry;
+  NoteEntry | QuestionEntry | HandoffEntry | CommentEntry | HistoryEntry;
 
 export type ActivityInput = Pick<
   TicketDetail,

@@ -12,12 +12,7 @@ import { needsReason, needsYouPhrase, questionReason } from "./runs";
 import { type StateTone, statusOf } from "./status";
 
 export type SectionId =
-  | "decision"
-  | "review"
-  | "risk"
-  | "progress"
-  | "unticketed"
-  | "upNext";
+  "decision" | "review" | "risk" | "progress" | "unticketed" | "upNext";
 
 export interface Section {
   id: SectionId;

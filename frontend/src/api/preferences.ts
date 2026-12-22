@@ -18,13 +18,7 @@ export type HideableColumn = "backlog";
 // preview of the markdown, or the markdown as written.
 export type EditorMode = "formatted" | "markdown";
 export type SavedState =
-  | ""
-  | "all"
-  | "blocked"
-  | "unblocked"
-  | "repair"
-  | "working"
-  | "rejected";
+  "" | "all" | "blocked" | "unblocked" | "repair" | "working" | "rejected";
 // ScopePreferences is the remembered view and filters of one project, or of
 // All projects under the key "all".
 export interface ScopePreferences {
