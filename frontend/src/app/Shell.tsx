@@ -3,6 +3,7 @@ import { restoreProject } from "../api/archive";
 import type { Card, Column } from "../api/board";
 import type { Created } from "../api/edit";
 import { clearProjectImage, setProjectImage } from "../api/files";
+import type { MergePlan } from "../api/merge";
 import type { EditorMode, Preferences } from "../api/preferences";
 import { AsideProvider } from "../components/Aside";
 import { Toast } from "../components/Toast";
@@ -182,6 +183,19 @@ export function Shell({
               }),
             ),
       },
+    });
+  };
+
+  // projectMerged opens the project the merge went into, where the moved
+  // tickets and workstreams now are (FH-207).
+  const projectMerged = (plan: MergePlan) => {
+    navigate({
+      scope: { kind: "project", project: plan.target },
+      view: "board",
+    });
+    data.reloadAll();
+    editing.notify({
+      text: `Merged ${plan.sourceDisplayName} into ${plan.targetDisplayName}.`,
     });
   };
 
@@ -485,6 +499,7 @@ export function Shell({
                   onMove={place}
                   onNewTicket={(project) => setNewTicket({ project })}
                   onProjectArchived={projectArchived}
+                  onProjectMerged={projectMerged}
                 />
               </main>
 

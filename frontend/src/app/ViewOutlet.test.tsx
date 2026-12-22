@@ -68,6 +68,7 @@ function render(
       onMove={vi.fn()}
       onNewTicket={vi.fn()}
       onProjectArchived={vi.fn()}
+      onProjectMerged={vi.fn()}
     />,
   );
 }

@@ -842,7 +842,10 @@ It refuses, with a reason each, when the source is the target, either is
 missing or archived, the target has no key of its own in `project.yaml`,
 a live agent session works in the source or holds a claim on one of its
 tickets (the caller folds the event log and passes the live sessions;
-store does not read it), or an id, live, archived or retired, would be in
+store does not read it: serve and the command line both use
+`livesessions.For`, every live project's log over the run window in time
+order, a run not Ended with its home project and the ticket its claim
+holds within the lease, FH-207), or an id, live, archived or retired, would be in
 the target twice. A refused preview has no token.
 
 Its token fingerprints what the merge depends on: every file of the

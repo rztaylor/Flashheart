@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { fetchArchivedProjects, restoreProject } from "../../api/archive";
 import type { ProjectSummary } from "../../api/board";
 import type { AuthenticatedFetch } from "../../api/client";
+import type { MergePlan } from "../../api/merge";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
@@ -18,6 +19,7 @@ import type { Editing } from "../editing/useEditing";
 import { ArchiveProjectDialog } from "./ArchiveProjectDialog";
 import { ArchiveSkeleton } from "./ArchiveView";
 import { DeleteProjectDialog } from "./DeleteProjectDialog";
+import { MergeProjectDialog } from "./MergeProjectDialog";
 
 const ticketCount = (project: ProjectSummary) => {
   const total = Object.values(project.counts).reduce((a, b) => a + b, 0);
@@ -26,13 +28,15 @@ const ticketCount = (project: ProjectSummary) => {
 
 // ProjectsArchiveView is the archive of the All projects scope (PRJ-5): the
 // archived projects with Restore and Delete permanently, and the projects
-// on the board, each of which can be archived.
+// on the board, each of which can be merged into another (FH-207) or
+// archived.
 export function ProjectsArchiveView({
   fetcher,
   revision,
   projects,
   editing,
   onArchived,
+  onMerged,
   onOpenProject,
   onBack,
 }: {
@@ -41,6 +45,8 @@ export function ProjectsArchiveView({
   projects: ProjectSummary[];
   editing: Editing;
   onArchived(name: string, displayName: string): void;
+  // onMerged follows merging a project into another (FH-207).
+  onMerged(plan: MergePlan): void;
   onOpenProject(name: string): void;
   onBack(): void;
 }) {
@@ -50,6 +56,7 @@ export function ProjectsArchiveView({
   );
   const archive = useResource(load, "archived-projects", revision);
   const [archiving, setArchiving] = useState<string | null>(null);
+  const [merging, setMerging] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const { notify } = editing;
   const archived = archive.status === "ready" ? archive.data.projects : [];
@@ -205,6 +212,17 @@ export function ProjectsArchiveView({
                   {ticketCount(project)}
                 </span>
                 <Button
+                  variant="quiet"
+                  className="h-8 py-0 text-xs"
+                  onClick={() => setMerging(project.name)}
+                >
+                  <Icon name="merge" size={14} />
+                  {/* Named "Merge <name> into…", the visible words kept
+                  in order. */}
+                  Merge
+                  <span className="sr-only"> {project.displayName}</span> into…
+                </Button>
+                <Button
                   className="h-8 py-0 text-xs"
                   aria-label={`Archive ${project.displayName}`}
                   onClick={() => setArchiving(project.name)}
@@ -227,6 +245,18 @@ export function ProjectsArchiveView({
             setArchiving(null);
             archive.reload();
             onArchived(name, displayName);
+          }}
+        />
+      ) : null}
+      {merging ? (
+        <MergeProjectDialog
+          fetcher={fetcher}
+          project={merging}
+          projects={projects}
+          onClose={() => setMerging(null)}
+          onMerged={(plan) => {
+            setMerging(null);
+            onMerged(plan);
           }}
         />
       ) : null}

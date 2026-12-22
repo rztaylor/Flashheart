@@ -12,6 +12,7 @@ export const ERROR_CODES = [
   "conflict",
   "confirm_blocked",
   "key_taken",
+  "merge_refused",
   "title_taken",
   "too_large",
   "type_not_allowed",

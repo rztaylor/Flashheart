@@ -2,7 +2,8 @@
 // lifetime for one serve process.
 //
 // It owns router assembly (wiring store, events, index and api, the api
-// writing as the person at the board: store.As with config's answerer), security
+// writing as the person at the board: store.As with config's answerer; a
+// project merge given livesessions and events.History, FH-207), security
 // headers, finishing a project merge cut short (store.ResumeMerge, FH-205),
 // the shutdown guard (no quit while a write is in flight, LIFE-2),
 // expiring old files at startup and daily (event files and session inboxes

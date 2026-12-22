@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/rztaylor/flashheart/internal/events"
+	"github.com/rztaylor/flashheart/internal/store"
 )
 
 // Info is the GET /api/info response.
@@ -48,6 +49,12 @@ type Options struct {
 	// AnsweredBy names who answers agents' questions from the board
 	// (config.Answerer); empty means "the user".
 	AnsweredBy string
+	// LiveSessions tells a project merge which agent sessions are live
+	// (livesessions.For); MergeHistory carries the source's event log,
+	// activity state and inboxes (events.History). Without MergeHistory
+	// the merge endpoints answer read_only (FH-207).
+	LiveSessions store.LiveSessions
+	MergeHistory store.MergeHistory
 }
 
 // New returns the handler for every /api/ route.
@@ -75,6 +82,7 @@ func New(options Options) http.Handler {
 			board: options.Board, files: options.Files, root: info.Root, doneLimit: options.DoneLimit,
 			stopping: options.Stopping, longPoll: options.LongPoll, write: options.Writer, events: options.Events,
 			now: options.Now, answering: &sync.Mutex{}, preferring: &sync.RWMutex{}, answeredBy: answerer(options.AnsweredBy),
+			liveSessions: options.LiveSessions, mergeHistory: options.MergeHistory,
 		}.register(mux)
 	}
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
@@ -98,7 +106,7 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 var ErrorCodes = []string{
 	"already_answered", "answered_in_session", "board_unavailable", "board_unreadable", "busy",
 	"config_unreadable", "confirm_blocked", "conflict", "delivered", "exists", "invalid_input",
-	"key_fixed", "key_taken", "method_not_allowed", "needs_repair", "not_found", "not_in_review",
+	"key_fixed", "key_taken", "merge_refused", "method_not_allowed", "needs_repair", "not_found", "not_in_review",
 	"not_live", "open_request", "read_only", "title_taken", "too_large", "type_not_allowed", "unreadable", "write_failed",
 }
 

@@ -1,0 +1,97 @@
+{
+  "route": "GET /api/projects/{project}/merge",
+  "request": "GET /api/projects/alpha/merge?target=delta",
+  "status": 200,
+  "body": {
+    "source": "alpha",
+    "target": "delta",
+    "sourceDisplayName": "Alpha",
+    "targetDisplayName": "Delta",
+    "sourceKey": "AL",
+    "targetKey": "DE",
+    "liveTickets": 7,
+    "archivedTickets": 1,
+    "tickets": [
+      {
+        "id": "AL-1",
+        "title": "Project skeleton",
+        "archived": false
+      },
+      {
+        "id": "AL-2",
+        "title": "Board columns",
+        "archived": false
+      },
+      {
+        "id": "AL-3",
+        "title": "Card panel",
+        "archived": false
+      },
+      {
+        "id": "AL-4",
+        "title": "Drag and drop",
+        "archived": false
+      },
+      {
+        "id": "AL-5",
+        "title": "Long titles overflow the column",
+        "archived": false
+      },
+      {
+        "id": "AL-7",
+        "title": "Broken frontmatter",
+        "archived": false
+      },
+      {
+        "id": "AL-9",
+        "title": "Column headers",
+        "archived": false
+      },
+      {
+        "id": "AL-6",
+        "title": "Offline mode",
+        "archived": true
+      }
+    ],
+    "workstreams": [
+      {
+        "slug": "board-ui",
+        "newSlug": "al-board-ui",
+        "title": "Board UI"
+      },
+      {
+        "slug": "offline",
+        "newSlug": "offline",
+        "title": "Offline"
+      },
+      {
+        "slug": "sync-anywhere",
+        "newSlug": "sync-anywhere",
+        "title": "Sync anywhere"
+      }
+    ],
+    "repos": [
+      "/Users/example/src/alpha"
+    ],
+    "formerKeys": [
+      "AL",
+      "ALF"
+    ],
+    "keys": [
+      "DE",
+      "AL",
+      "ALF"
+    ],
+    "left": [],
+    "warnings": [
+      "workstream \"Board UI\" is in both projects (board-ui in alpha, board-ui in delta); retitle one afterwards to tell them apart"
+    ],
+    "refusals": [
+      {
+        "reason": "live-session",
+        "message": "session claude:3f2a9c1e-0000-0000-0000-000000000000 is working in alpha; let it finish or end it first"
+      }
+    ],
+    "token": ""
+  }
+}

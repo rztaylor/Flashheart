@@ -29,6 +29,8 @@ const ticketArchive = () =>
       onOpen={noop}
       onBack={noop}
       onProjectArchived={noop}
+      projects={[]}
+      onProjectMerged={noop}
     />,
   );
 
@@ -40,6 +42,7 @@ const projectsArchive = () =>
       projects={[]}
       editing={editing}
       onArchived={noop}
+      onMerged={noop}
       onOpenProject={noop}
       onBack={noop}
     />,

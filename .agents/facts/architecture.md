@@ -99,6 +99,11 @@ Intended layout (packages are created when they get real content):
   events and a clock, and why a run needs you (`Reason`, D39), which the
   API sends typed and the frontend only words; it reads `events`' envelope
   types and no files.
+- `internal/livesessions`: the live sessions a project merge asks about
+  (`livesessions.For`, `store.LiveSessions`, FH-207): every live
+  project's log over the run window folded in time order, each run not
+  Ended with its home project and its claim within the lease. Serve's
+  merge endpoints and the command line build it the same way.
 - `internal/protocol`: `PROTOCOL_VERSION`, recovery note and protocol text
   rendering shared by hooks, MCP and setup.
 - `internal/logfile`: also owns `hook-errors.log` (HOOK-1).
@@ -175,7 +180,7 @@ Intended layout (packages are created when they get real content):
 
 Dependency direction: `cmd/flashheart` → (`cli` | `app`); `cli` → (`background` |
 `mcpserver` | `hooks` | `setup` | `await`); `app` and the mode packages →
-(`index` (`app` only), `runs`, `protocol`, `gitchange`) → (`store`, `events`) → (`board`, `mdfile`,
+(`index` (`app` only), `livesessions`, `runs`, `protocol`, `gitchange`) → (`store`, `events`) → (`board`, `mdfile`,
 `gitinfo`, `scrub`, `config`, `imagefit`). Pure packages (`board`, `mdfile`, `scrub`, `imagefit`)
 import no I/O packages; `runs` imports only `events`' types. Nothing below `app` imports HTTP or
 Singleserve.

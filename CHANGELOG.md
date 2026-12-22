@@ -36,6 +36,13 @@ All notable changes to this project are documented here. The project follows
   answers and comments an agent session had not picked up yet reach it
   with its next prompt from the project it joined. The merge itself is
   recorded in the project's history (FH-206).
+- **Merge a project into another from the board.** *Merge into…* on a
+  project's archive, or on its row in All projects' archive, asks which
+  project to merge it into, shows the preview, including any files in
+  the project's folder that would be deleted, or why the merge cannot be
+  made, and merges on confirm, then opens the project it joined. If the
+  board changed after the preview, the dialog shows the new preview
+  instead of merging (FH-207).
 
 ### Changed
 

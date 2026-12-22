@@ -358,6 +358,10 @@ type boardAPI struct {
 	preferring *sync.RWMutex
 	// answeredBy names who answers from the board (RUN-8).
 	answeredBy string
+	// liveSessions and mergeHistory are what a project merge is given
+	// (FH-207).
+	liveSessions store.LiveSessions
+	mergeHistory store.MergeHistory
 }
 
 func (b boardAPI) register(mux *http.ServeMux) {
@@ -375,6 +379,7 @@ func (b boardAPI) register(mux *http.ServeMux) {
 	b.registerWrites(mux)
 	b.registerArchive(mux)
 	b.registerProjectArchive(mux)
+	b.registerMerge(mux)
 }
 
 // ChangesResponse is GET /api/changes?since=N: the revision once it is newer
