@@ -123,9 +123,9 @@ into*, a select of the other projects with a key of their own, by name, shown as
 preview: a sentence with the tickets (and archived tickets) and
 workstreams that move and the keys the target will own, ticket ids kept;
 *Workstreams renamed* (title: old slug becomes new slug), *Repositories
-added*, *Files that will be deleted* (the source folder's files the merge
-does not carry, in the danger colour, with a line saying to copy any
-needed first), the plan's warnings, and a muted line that the project's
+added*, a line when the target takes the source's badge picture, *Files
+kept* (the source folder's other files, with a line naming the folder
+they move to; FH-222), the plan's warnings, and a muted line that the project's
 folder is removed and a merge cannot be undone. Actions: *Keep them
 apart* and the primary **Merge into <target>**. A refused plan shows *<name>
 cannot be merged into <target> now:* and each reason as a blocked note,

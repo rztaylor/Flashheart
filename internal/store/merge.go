@@ -38,12 +38,13 @@ const (
 	mergeStepTickets     = "tickets"
 	mergeStepWorkstreams = "workstreams"
 	mergeStepPreferences = "preferences"
+	mergeStepFiles       = "files"
 	mergeStepSource      = "source"
 )
 
 var mergeSteps = []string{
 	mergeStepRenames, mergeStepProject, mergeStepTickets, mergeStepWorkstreams, mergeStepPreferences,
-	mergeStepEvents, mergeStepActivity, mergeStepInboxes, mergeStepRecord, mergeStepSource,
+	mergeStepEvents, mergeStepActivity, mergeStepInboxes, mergeStepRecord, mergeStepFiles, mergeStepSource,
 }
 
 // RefuseUnfinished: an earlier merge was cut short and is not finished
@@ -63,7 +64,10 @@ type MergeJournal struct {
 	Repos      []string          `json:"repos,omitempty"`
 	Retired    []string          `json:"retired,omitempty"`
 	Renames    map[string]string `json:"renames,omitempty"`
-	Done       []string          `json:"done"`
+	// Image and KeptIn are the plan's (MergePlan).
+	Image  string   `json:"image,omitempty"`
+	KeptIn string   `json:"keptIn,omitempty"`
+	Done   []string `json:"done"`
 }
 
 // MergeRefusedError is a merge its plan refuses; it matches
@@ -128,7 +132,8 @@ func (s *Store) MergeProject(source, target, token string, live LiveSessions, hi
 	journal := &MergeJournal{
 		Version: mergeJournalVersion, Source: source, Target: target, SourceKey: plan.SourceKey,
 		Started:    s.now().UTC().Format(time.RFC3339),
-		FormerKeys: plan.FormerKeys, Repos: plan.Repos, Retired: plan.Retired, Renames: plan.Renames(), Done: []string{},
+		FormerKeys: plan.FormerKeys, Repos: plan.Repos, Retired: plan.Retired, Renames: plan.Renames(),
+		Image: plan.Image, KeptIn: plan.KeptIn, Done: []string{},
 	}
 	if err := s.writeMergeJournal(journal); err != nil {
 		return MergePlan{}, err
@@ -260,6 +265,7 @@ func (s *Store) runMerge(journal *MergeJournal, history MergeHistory) error {
 		mergeStepActivity:    withHistory(s.mergeActivity),
 		mergeStepInboxes:     withHistory(s.mergeInboxes),
 		mergeStepRecord:      withHistory(s.mergeRecord),
+		mergeStepFiles:       s.mergeFiles,
 		mergeStepSource:      s.mergeRemoveSource,
 	}
 	for _, step := range mergeSteps {
@@ -436,7 +442,7 @@ func (s *Store) mergeWorkstreams(journal *MergeJournal) error {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if !strings.HasSuffix(name, ".md") || strings.HasPrefix(name, ".") || entry.IsDir() || !ValidName(name) {
+		if !isWorkstreamFile(entry) {
 			continue
 		}
 		from := path.Join(journal.Source, "workstreams", name)
@@ -480,9 +486,9 @@ func (s *Store) mergePreferences(journal *MergeJournal) error {
 }
 
 // mergeRemoveSource removes the source folder once no ticket folder or
-// workstream file is left in it; the rest (its project.yaml, its
-// .flashheart folder, whose history the steps before carried, and files
-// Flashheart does not know, listed by the preview) goes with it. The source's key is not retired: the target owns it.
+// workstream file is left in it; the rest (its project.yaml and its
+// .flashheart folder, whose history the steps before carried) goes with
+// it. The source's key is not retired: the target owns it.
 func (s *Store) mergeRemoveSource(journal *MergeJournal) error {
 	source := journal.Source
 	if !s.Exists(source) {

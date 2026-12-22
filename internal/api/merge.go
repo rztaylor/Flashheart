@@ -11,7 +11,7 @@ import (
 // Merging one project into another (FH-207; board-format §Merging
 // projects). GET /api/projects/{project}/merge?target=<name> is the
 // preview: what moves, what is renamed, the keys the target will own, the
-// files that go with the source folder, or why it cannot be made, and the
+// files kept and where, or why it cannot be made, and the
 // token the merge must carry. POST /api/projects/{project}/merge carries
 // the target and that token; a board changed since is a conflict and a
 // plan that is now refused is merge_refused, and neither writes anything.
@@ -61,9 +61,12 @@ type MergePlanJSON struct {
 	Repos             []string              `json:"repos"`
 	FormerKeys        []string              `json:"formerKeys"`
 	Keys              []string              `json:"keys"`
-	// Left are the source folder's files the merge does not carry, which
-	// are deleted with it.
-	Left     []string           `json:"left"`
+	// Image is the source's badge image file when the target takes it.
+	Image string `json:"image"`
+	// Kept are the source folder's other files, which move to KeptIn, a
+	// folder relative to the board root ("" when there are none).
+	Kept     []string           `json:"kept"`
+	KeptIn   string             `json:"keptIn"`
 	Warnings []string           `json:"warnings"`
 	Refusals []MergeRefusalJSON `json:"refusals"`
 	// Token is empty when there are refusals.
@@ -109,7 +112,7 @@ func mergePlanJSON(plan store.MergePlan) MergePlanJSON {
 		LiveTickets: plan.LiveTickets(), ArchivedTickets: plan.ArchivedTickets(),
 		Tickets: []MergeTicketJSON{}, Workstreams: []MergeWorkstreamJSON{},
 		Repos: nonNil(plan.Repos), FormerKeys: nonNil(plan.FormerKeys), Keys: nonNil(plan.Keys),
-		Left: nonNil(plan.Left), Warnings: nonNil(plan.Warnings), Refusals: []MergeRefusalJSON{},
+		Image: plan.Image, Kept: nonNil(plan.Kept), KeptIn: plan.KeptIn, Warnings: nonNil(plan.Warnings), Refusals: []MergeRefusalJSON{},
 		Token: plan.Token,
 	}
 	for _, ticket := range plan.Tickets {

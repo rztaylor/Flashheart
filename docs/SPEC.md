@@ -170,8 +170,10 @@ watches the root and keeps an in-memory index; the UI is optional.
   to the target's `project.yaml`, moves its UI preferences, carries its
   event log (merged into the target's by time), sessions' activity and
   undelivered answers and comments, which reach their sessions from the
-  target, records the merge in the target's log and removes the source
-  folder; other projects' `depends-on` entries stay and resolve.
+  target, records the merge in the target's log, gives the target the
+  source's badge image when it has none, keeps every other file of the
+  person's in `<root>/.flashheart/merged/<source>/` (FH-222) and removes
+  the source folder; other projects' `depends-on` entries stay and resolve.
   Agents in the source's repositories then record in the target (`PRJ-3`).
   A
   merge cut short by a crash is finished from its journal by the next

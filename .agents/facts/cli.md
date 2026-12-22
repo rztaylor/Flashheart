@@ -58,4 +58,5 @@
   Live sessions come from `livesessions.For`, as serve's.
 - Usage errors exit 2; runtime failures exit 1.
 - No command deletes tickets. `merge` removes the merged project's
-  folder, only after its preview and a yes or `--yes`.
+  folder, only after its preview and a yes or `--yes`, and keeps the
+  person's own files in it under `<root>/.flashheart/merged/` (FH-222).

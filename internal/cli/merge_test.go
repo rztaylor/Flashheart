@@ -67,7 +67,7 @@ func merged(t *testing.T, root string) bool {
 
 // The preview says what the board's dialog says: what moves, workstreams
 // renamed, repositories added, the keys the target will own, the files
-// deleted with the source's folder, and that it cannot be undone.
+// kept and where, and that it cannot be undone.
 func TestMergeDryRunShowsThePreviewAndChangesNothing(t *testing.T) {
 	t.Parallel()
 
@@ -87,7 +87,8 @@ func TestMergeDryRunShowsThePreviewAndChangesNothing(t *testing.T) {
 		"Beta board: board-ui becomes be-board-ui",
 		"Repositories added:",
 		"/Users/example/src/beta",
-		"Files that will be deleted:",
+		"Files kept:",
+		"These other files in Beta's folder move to .flashheart/merged/beta in the board folder.",
 		"notes.txt",
 		"a merge cannot be undone",
 		"Nothing was changed (--dry-run). Run flashheart merge beta alpha to merge.",
