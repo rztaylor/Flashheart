@@ -98,6 +98,25 @@ func joinLines(parts ...[]byte) []byte {
 	return out
 }
 
+// ErrMergeUnfinished refuses taking an inbox of a project a merge cut
+// short is merging, as source or target, until store.ResumeMerge
+// finishes it (FH-211): the resume carries the source's inbox into the
+// target again, and an entry taken from the target in between would come
+// back. Nothing is taken; delivery waits.
+var ErrMergeUnfinished = errors.New("merge_unfinished")
+
+// merging reports whether the merge journal names project as the source
+// or the target of a merge not yet finished. A journal that cannot be
+// read stops merges, not deliveries. The caller holds project's lock,
+// which a merge holds while it runs, so a merge under way is waited for.
+func (s *Store) merging(project string) bool {
+	if !s.Exists(mergeJournalFile) {
+		return false
+	}
+	journal, err := s.readMergeJournal()
+	return err == nil && journal != nil && (journal.Source == project || journal.Target == project)
+}
+
 // TakeInbox removes the lines of a session's inbox that take accepts (all
 // when take is nil) and returns them; nil when there are none. The lines
 // it leaves stay, and the file goes when none do. The common case, no
@@ -133,6 +152,9 @@ func (s *Store) takeLines(project, name string, take func(line []byte) bool) ([]
 		return nil, err
 	}
 	defer release()
+	if s.merging(project) {
+		return nil, ErrMergeUnfinished
+	}
 	data, err := s.ReadFile(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil

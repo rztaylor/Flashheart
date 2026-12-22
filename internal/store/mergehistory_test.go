@@ -276,3 +276,47 @@ func TestAnAppendToAMergedSourceWritesNothing(t *testing.T) {
 		t.Error("the late event reached the target")
 	}
 }
+
+// A merge cut short after it wrote a session's inbox to the target but
+// before it removed the source's copy leaves the inboxes of both
+// projects untaken until the merge is finished: a session taking its
+// entries from the target in between would have them added again by the
+// resume and see them twice (FH-211). Once finished, each is taken once.
+func TestAnInboxIsNotTakenWhileAMergeIsUnfinished(t *testing.T) {
+	t.Parallel()
+
+	s, root := mergeStore(t)
+	crash := errors.New("crash")
+	s.mergeFault = func(at string) error {
+		if at == "inbox claude--s1.jsonl" {
+			return crash
+		}
+		return nil
+	}
+	plan, _ := s.PlanProjectMerge("ccp", "com", nil)
+	if _, err := s.MergeProject("ccp", "com", plan.Token, nil, testHistory{}); !errors.Is(err, crash) {
+		t.Fatalf("err = %v", err)
+	}
+	for _, project := range []string{"com", "ccp"} {
+		if taken, err := s.TakeInbox(project, "claude--s1", nil); !errors.Is(err, ErrMergeUnfinished) || taken != nil {
+			t.Errorf("TakeInbox(%s) during the merge = %q, %v", project, taken, err)
+		}
+	}
+	if taken, err := s.TakeLegacyInbox("ccp", "claude--s2", nil); !errors.Is(err, ErrMergeUnfinished) || taken != nil {
+		t.Errorf("TakeLegacyInbox(ccp) during the merge = %q, %v", taken, err)
+	}
+	// A project the merge does not touch is taken as ever.
+	write(t, filepath.Join(root, "other", ".flashheart", "inbox", "claude--s9.jsonl"), `{"id":"x-1"}`+"\n")
+	write(t, filepath.Join(root, "other", "project.yaml"), "name: other\n")
+	if taken, err := s.TakeInbox("other", "claude--s9", nil); err != nil || len(taken) == 0 {
+		t.Errorf("TakeInbox(other) = %q, %v", taken, err)
+	}
+	s.mergeFault = nil
+	if _, err := s.ResumeMerge(testHistory{}); err != nil {
+		t.Fatal(err)
+	}
+	taken, err := s.TakeInbox("com", "claude--s1", nil)
+	if got := splitLines(taken); err != nil || !slices.Equal(got, []string{`{"id":"q-1","project":"com"}`, `{"id":"c-1","project":"com"}`}) {
+		t.Errorf("TakeInbox(com) after the resume = %q, %v", got, err)
+	}
+}

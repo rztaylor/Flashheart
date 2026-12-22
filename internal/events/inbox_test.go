@@ -220,3 +220,45 @@ func TestTakeLeavesUnknownTypesAndDropsMalformedLines(t *testing.T) {
 		t.Fatalf("left %q, %v", left, err)
 	}
 }
+
+// While a merge cut short is carrying a project's inboxes, a delivery
+// there takes nothing and hands over no pending answer, quietly: the
+// resume would put back what it took (FH-211). Another session's inbox
+// in a project the merge does not touch is delivered as ever, and once
+// the merge is finished everything waiting is delivered once.
+func TestDeliverWaitsForAnUnfinishedMerge(t *testing.T) {
+	t.Parallel()
+
+	log, root := newRoot(t, "alpha", "beta", "gamma")
+	answer := Entry{Type: EntryAnswer, ID: "q-1", Run: "claude:s", Ticket: "AL-1", Question: "Which?", Text: "v2", By: "Robert"}
+	other := Entry{Type: EntryAnswer, ID: "q-2", Run: "claude:t", Ticket: "GA-1", Question: "Where?", Text: "here", By: "Robert"}
+	if err := log.Queue("alpha", answer); err != nil {
+		t.Fatal(err)
+	}
+	if err := log.Queue("gamma", other); err != nil {
+		t.Fatal(err)
+	}
+	journal := filepath.Join(root, ".flashheart", "merge.json")
+	if err := os.MkdirAll(filepath.Dir(journal), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(journal, []byte(`{"version":1,"source":"beta","target":"alpha","started":"2026-10-05T14:00:00Z","done":[]}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Deliver(log, "alpha", []Mailbox{{Session: "claude:s", Legacy: true}}, []Entry{answer}, t0)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("during the merge: delivered %+v, %v", got, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "alpha", ".flashheart", "inbox", "claude--s.jsonl")); err != nil {
+		t.Errorf("the inbox was taken during the merge: %v", err)
+	}
+	if got, err := Deliver(log, "gamma", []Mailbox{{Session: "claude:t"}}, nil, t0); err != nil || !slices.Equal(entryIDs(got), []string{"answer:q-2"}) {
+		t.Errorf("another project during the merge: delivered %+v, %v", got, err)
+	}
+	if err := os.Remove(journal); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Deliver(log, "alpha", []Mailbox{{Session: "claude:s", Legacy: true}}, []Entry{answer}, t0); err != nil || !slices.Equal(entryIDs(got), []string{"answer:q-1"}) {
+		t.Errorf("after the merge: delivered %+v, %v", got, err)
+	}
+}

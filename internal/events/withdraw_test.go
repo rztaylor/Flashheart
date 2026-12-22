@@ -107,3 +107,33 @@ func TestWithdrawTakesOnlyThatCommentFromTheInbox(t *testing.T) {
 		t.Error("a bad run was accepted")
 	}
 }
+
+// A comment queued before its ticket's project was merged names the
+// merged project; withdrawing it from the project it joined still takes
+// it out of the inbox (FH-211).
+func TestWithdrawFollowsAMergedProject(t *testing.T) {
+	t.Parallel()
+
+	log, root := newRoot(t, "alpha", "beta")
+	if err := os.WriteFile(filepath.Join(root, "beta", "project.yaml"), []byte("name: beta\nkey: BE\nformer_keys: [OL]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []Entry{
+		{Type: EntryComment, ID: "c1", Run: "claude:s", Ticket: "OL-1", Project: "old", Text: "The secret slip.", By: "Robert"},
+		{Type: EntryComment, ID: "c1", Run: "claude:s", Ticket: "ZZ-1", Project: "gone", Text: "Stays.", By: "Robert"},
+	} {
+		if err := log.Queue("alpha", e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := log.Withdraw("alpha", "claude:s", "beta", "OL-1", "c1"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, "alpha", ".flashheart", "inbox", "claude--s.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "secret slip") || strings.Count(string(data), "\n") != 1 {
+		t.Errorf("inbox after withdraw:\n%s", data)
+	}
+}

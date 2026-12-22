@@ -50,6 +50,13 @@ All notable changes to this project are documented here. The project follows
   activity, claims and new tickets now go to the project it was merged
   into. Any repository listed in a project's settings is found the same
   way (FH-210).
+- **Comments queued in other projects follow a merged project.** A
+  comment on one of a merged project's tickets that was waiting for a
+  session homed in another project now reaches it and shows as delivered
+  on the ticket where it is now, and a session that worked in the merged
+  project shows the project it joined. While a merge cut short by a crash
+  is unfinished, its two projects' waiting answers and comments are held
+  until it is finished, so none is shown twice (FH-211).
 - **Workstream tracks no longer look joined where they only cross.**
   Tracks to different tickets used to share one line between columns, so
   a ticket could look as if it waited for everything beside its real
