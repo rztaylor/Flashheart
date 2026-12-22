@@ -627,7 +627,10 @@ id a separate link.
   the trunk keeps to the top track.
   **Tracks touch only at shared stations** (FH-200, D90): two tracks may
   run together only where they leave the same station or lead into the
-  same one. Every track that changes rows in a gap has its own vertical
+  same one. Tracks that leave the same station on the same row share one
+  vertical **trunk** in the gap and branch off it at each row they reach,
+  and tracks that enter the same station on the same row merge onto one
+  trunk (FH-201). Every other track that changes rows in a gap has its own vertical
   lane there, 20 px apart, and the gap widens to fit them; a long run
   along an empty row is not shared with an unrelated one. Lanes are
   ordered so that a track leaves a row before an unrelated one reaches

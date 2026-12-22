@@ -102,6 +102,29 @@ const communityPublish = layoutGraph([
   t("PAT-94", "PAT-93"),
 ]);
 
+// Theme MVP (FH-201): A feeds B straight on and C, D, E below it; all
+// four feed F. The branches leave A on one trunk and the merges reach F
+// on one trunk, rather than a lane each.
+const fan = layoutGraph([
+  t("A"),
+  t("B", "A"),
+  t("C", "A"),
+  t("D", "A"),
+  t("E", "A"),
+  t("F", "B", "C", "D", "E"),
+]);
+const lanesIn = (tracks: Tracks, gap: number) =>
+  new Set(
+    segments(tracks)
+      .filter((s) => !horizontal(s))
+      .map((s) => s.a[0])
+      .filter(
+        (x) =>
+          x >= (tracks.columns[gap] ?? 0) + LAYER &&
+          x <= (tracks.columns[gap + 1] ?? Infinity),
+      ),
+  );
+
 describe("routeTracks", () => {
   it("keeps a simple chain on the column grid", () => {
     const tracks = routeTracks(layoutGraph([t("A"), t("B", "A")]));
@@ -115,16 +138,16 @@ describe("routeTracks", () => {
     expect(unrelatedMeetings(tracks)).toEqual([]);
   });
 
-  it("bridges PAT-91 and PAT-92 over PAT-88's track to PAT-90", () => {
+  it("bridges the trunk into PAT-5 over PAT-88's track to PAT-90", () => {
     const tracks = routeTracks(communityPublish);
     const into90 = tracks.routes.find(
       (route) => route.edge.from === "PAT-88" && route.edge.to === "PAT-90",
     );
     const y = into90?.points[0]?.[1];
     const over = tracks.bridges.filter((bridge) => bridge.y === y);
-    expect(over.map((bridge) => bridge.edges.sort())).toEqual(
-      expect.arrayContaining([["PAT-91>PAT-5"], ["PAT-92>PAT-5"]]),
-    );
+    expect(over.map((bridge) => bridge.edges.sort())).toEqual([
+      ["PAT-91>PAT-5", "PAT-92>PAT-5"],
+    ]);
   });
 
   it("cuts the track beneath neighbouring bridges once, not into dashes", () => {
@@ -133,24 +156,23 @@ describe("routeTracks", () => {
       (route) => route.edge.from === "PAT-88" && route.edge.to === "PAT-90",
     );
     const y = into90?.points[0]?.[1];
-    // In the first gap PAT-91 and PAT-92 cross it side by side.
+    // In the first gap PAT-91 and PAT-92 cross it on one trunk.
     const cuts = tracks.cuts.filter(
       (cut) => cut.y === y && cut.x2 <= (tracks.columns[1] ?? 0),
     );
     expect(cuts).toHaveLength(1);
-    expect(cuts[0] && cuts[0].x2 - cuts[0].x1).toBe(CHANNEL);
+    expect(cuts[0] && cuts[0].x2 - cuts[0].x1).toBe(0);
   });
 
-  it("gives each track turning in a gap its own lane and widens the gap", () => {
-    const tracks = routeTracks(communityPublish);
-    // Gap 0 has PAT-88, 91 and 92 turning up to PAT-5 (PAT-88's link to
-    // PAT-93 is implied through PAT-90): three lanes, two channels wider.
-    expect(tracks.columns[1]).toBe(LAYER + 2 * CHANNEL);
-    const verticals = segments(tracks).filter(
-      (s) => !horizontal(s) && s.a[0] <= (tracks.columns[1] ?? 0),
+  it("gives unrelated tracks turning in a gap their own lanes", () => {
+    // B→C climbs while A→D drops in the same gap: they share no station,
+    // so they never share a lane, and the gap widens for each lane.
+    const tracks = routeTracks(
+      layoutGraph([t("A"), t("B"), t("C", "A", "B"), t("D", "A")]),
     );
-    const lanes = new Set(verticals.map((s) => s.a[0]));
-    expect(lanes.size).toBe(3);
+    const lanes = lanesIn(tracks, 0).size;
+    expect(lanes).toBeGreaterThan(1);
+    expect(tracks.columns[1]).toBe(LAYER + (lanes - 1) * CHANNEL);
   });
 
   it("crosses two tracks that swap rows with a bridge, not a junction", () => {
@@ -161,6 +183,36 @@ describe("routeTracks", () => {
     );
     expect(unrelatedMeetings(tracks)).toEqual([]);
     expect(tracks.bridges).toHaveLength(1);
+  });
+
+  it("branches tracks from one station off a single trunk", () => {
+    const tracks = routeTracks(fan);
+    expect(lanesIn(tracks, 0).size).toBe(1);
+    expect(tracks.columns[1]).toBe(LAYER);
+  });
+
+  it("merges tracks into one station onto a single trunk", () => {
+    const tracks = routeTracks(fan);
+    expect(lanesIn(tracks, 1).size).toBe(1);
+    expect(unrelatedMeetings(tracks)).toEqual([]);
+  });
+
+  it("keeps two trunks apart when they share only one far station", () => {
+    // T0 branches to T3 and T7; T2 branches to T7 and on to T5. Sharing
+    // T7 must not let T0's track into T3 run along T2's departure.
+    const tracks = routeTracks(
+      layoutGraph([
+        t("T0"),
+        t("T1", "T0"),
+        t("T2"),
+        t("T3", "T0"),
+        t("T4"),
+        t("T5", "T2", "T3"),
+        t("T6", "T5"),
+        t("T7", "T0", "T2"),
+      ]),
+    );
+    expect(unrelatedMeetings(tracks)).toEqual([]);
   });
 
   it("joins tracks into the same station", () => {
