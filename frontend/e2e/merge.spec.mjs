@@ -1,4 +1,10 @@
-import { appendFile, copyFile, mkdir, writeFile } from "node:fs/promises";
+import {
+  appendFile,
+  copyFile,
+  mkdir,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
@@ -15,7 +21,7 @@ import {
 
 // Merging a project into another from the board (FH-207): Merge into… on a
 // project's archive, the target picker, the store's preview with the files
-// deleted, a refusal while a session works in the project, a refreshed
+// kept, a refusal while a session works in the project, a refreshed
 // preview when the board changed, then the merge, which opens the target
 // with the moved tickets. Tests run in order over one sample board with a
 // delta project added. After the merge, a moved ticket's screenshot opens
@@ -116,7 +122,14 @@ test.beforeAll(async ({ browser }) => {
   await mkdir(join(delta, "workstreams"), { recursive: true });
   await writeFile(
     join(delta, "project.yaml"),
-    "name: Delta\nkey: DE\nnext_id: 3\nrepos:\n  - /Users/example/src/delta\n",
+    "name: Delta\nkey: DE\nnext_id: 3\nrepos:\n  - /Users/example/src/delta\nimage: image.png\n",
+  );
+  await copyFile(
+    join(
+      sandbox.root,
+      "alpha/tickets/AL-2-board-columns/files/20261003T1000-board-desktop.png",
+    ),
+    join(delta, "image.png"),
   );
   await attachScreenshot(
     await writeTicket("DE-1", "start", "Start the delta board", "board-ui"),
@@ -196,7 +209,7 @@ test("a live session in the project refuses the merge, with no merge button", as
   await logRun("run.end");
 });
 
-test("the preview shows what moves and the files that will be deleted", async () => {
+test("the preview shows what moves and the files kept", async () => {
   await page.getByRole("button", { name: "Merge into…" }).click();
   await picker().selectOption("alpha");
   await expect(dialog()).toContainText(
@@ -206,7 +219,7 @@ test("the preview shows what moves and the files that will be deleted", async ()
   await expect(dialog()).toContainText("de-board-ui");
   await expect(dialog()).toContainText("/Users/example/src/delta");
   await expect(
-    dialog().getByRole("region", { name: "Files that will be deleted" }),
+    dialog().getByRole("region", { name: "Files kept" }),
   ).toContainText("notes.txt");
   await expect(mergeButton()).toBeEnabled();
   await shots("merge-preview");
@@ -235,6 +248,17 @@ test("merging opens the target, where the moved tickets render and open", async 
   await expect(card(page, "A late ticket")).toBeVisible();
   const rail = page.getByRole("navigation", { name: "Projects" });
   await expect(rail.getByRole("button", { name: /Delta/ })).toHaveCount(0);
+  // Its other files are kept (FH-222).
+  expect(
+    await readFile(
+      join(sandbox.root, ".flashheart", "merged", "delta", "notes.txt"),
+      "utf8",
+    ),
+  ).toBe("Scratch notes.\n");
+  // Alpha had no badge picture, so it took Delta's.
+  expect(
+    await readFile(join(sandbox.root, "alpha", "project.yaml"), "utf8"),
+  ).toContain("image: image.png");
   await shot(page, "merge-target-1440-light");
   await open(page, "#/ticket/DE-1");
   await expect(

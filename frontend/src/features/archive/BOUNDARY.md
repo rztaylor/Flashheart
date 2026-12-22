@@ -7,7 +7,7 @@ the full page, Restore and Delete permanently with the previewed effects)
 and the projects archive (PRJ-5: Restore, Delete permanently, and Archive…
 with its warning about live work). Both offer Merge into…
 (`MergeProjectDialog`, FH-207: target picker, the store's preview or
-refusal, the files deleted, a refreshed preview when the board changed).
+refusal, the files kept, a refreshed preview when the board changed).
 Views load, fail and go stale in the shared way (ui-layout.md §8),
 loading as `ArchiveSkeleton`.
 

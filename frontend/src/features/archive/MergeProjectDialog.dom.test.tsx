@@ -58,7 +58,9 @@ const plan = (over: Partial<MergePlan> = {}): MergePlan => ({
   repos: ["/Users/example/src/delta"],
   formerKeys: ["DE"],
   keys: ["AL", "DE"],
-  left: ["notes.txt"],
+  image: "image.png",
+  kept: ["notes.txt"],
+  keptIn: ".flashheart/merged/delta",
   warnings: ['workstream "Board UI" is in both projects'],
   refusals: [],
   token: "t1",
@@ -133,10 +135,12 @@ describe("MergeProjectDialog", () => {
       'workstream "Board UI" is in both projects',
     ])
       expect(dialog.textContent).toContain(text);
-    const deleted = within(dialog).getByRole("region", {
-      name: "Files that will be deleted",
-    });
-    expect(deleted.textContent).toContain("notes.txt");
+    const kept = within(dialog).getByRole("region", { name: "Files kept" });
+    expect(kept.textContent).toContain("notes.txt");
+    expect(kept.textContent).toContain("move to .flashheart/merged/delta");
+    expect(dialog.textContent).toContain(
+      "Alpha has no badge picture, so it takes",
+    );
     await user.click(
       within(dialog).getByRole("button", { name: "Merge into Alpha" }),
     );

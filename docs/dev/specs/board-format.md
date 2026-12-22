@@ -16,6 +16,7 @@ one-off conversion is retired (D55). Requirement ids refer to
 │   ├── lock                              advisory root lock for choosing keys (KEY-5)
 │   ├── retired.yaml                      keys of permanently deleted projects (KEY-5)
 │   ├── merge.json                        journal of a project merge under way (FH-205); absent otherwise
+│   ├── merged/<project>/                 files a merged project's folder held beside its tickets and workstreams (FH-222)
 │   ├── hook-errors.log                   hook failures (HOOK-1), rotated at 1 MB
 │   └── serve.log                         background serve diagnostics (LIFE-4), rotated at 1 MB
 ├── .archive/<project>/                   archived projects (PRJ-5), as they were
@@ -830,9 +831,9 @@ The preview (`store.PlanProjectMerge`, shared by the board and the
 command line) takes no lock and writes nothing. It lists the source's
 live and then archived tickets that move, its workstreams with their
 slugs in the target, the repositories and retired ids the target gains,
-the keys the target owns afterwards, entries of the source folder the
-merge does not carry (files Flashheart does not know, at its top or
-beside its ticket folders), and workstream titles both projects use. A
+the keys the target owns afterwards, whether the target takes the
+source's badge image, the source folder's other entries that are kept and
+the folder they go to (step 10), and workstream titles both projects use. A
 source workstream whose slug the target already has is renamed
 `<source key in lower case>-<slug>`; when that is taken too (in either
 project, or by an earlier rename) a number is added, `-2`, `-3` and so on,
@@ -915,13 +916,23 @@ in order, recording each in the journal once done:
 9. `record`: the target's log gains `project.merged` (agent-protocol
    §3), the human's, at the journal's `started` time, naming the source
    and its key and never its tickets.
-10. `source`: the source folder is removed, refused while it still holds
+10. `files`: nothing the person put in the source folder is deleted
+    (FH-222, D95). Its badge image moves to the target, named in the
+    target's `project.yaml`, when the target has none that can be shown
+    and no file of that name. Every other entry at the top of the folder,
+    in `.archive/`, among the live or archived ticket folders or among the
+    workstream files moves to the same place under
+    `<root>/.flashheart/merged/<source>/` (`<source>-2` and so on when an
+    earlier merge left one). The Finder's `.DS_Store` files are neither
+    listed nor kept. Flashheart never reads or deletes the kept files.
+11. `source`: the source folder is removed, refused while it still holds
     a ticket folder or workstream file. Its key is not retired: the
     target owns it.
 
 The journal is removed last. It is JSON: `version` (1), `source`,
 `target`, `sourceKey`, `started`, the `formerKeys`, `repos`, `retired`
-and workstream `renames` (old slug to new) from the plan, and `done`, the
+workstream `renames` (old slug to new), badge `image` and `keptIn` folder
+from the plan, and `done`, the
 steps finished. Each step can run again with the same result: a rename
 cut short (the new file written, the old one not yet removed) is finished
 by removing the old file and rewriting the references left; a folder or

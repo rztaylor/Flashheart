@@ -48,9 +48,12 @@ export interface MergePlan {
   formerKeys: string[];
   // keys are every key the target owns afterwards, its own first.
   keys: string[];
-  // left are the source folder's files the merge does not carry, deleted
-  // with the folder.
-  left: string[];
+  // image is the source's badge image file when the target takes it.
+  image: string;
+  // kept are the source folder's other files, which move to keptIn, a
+  // folder relative to the board root ("" when there are none).
+  kept: string[];
+  keptIn: string;
   warnings: string[];
   refusals: MergeRefusal[];
   // token is empty when there are refusals.
@@ -87,7 +90,9 @@ export const isMergePlan = (value: unknown): value is MergePlan =>
   isStringArray(value.repos) &&
   isStringArray(value.formerKeys) &&
   isStringArray(value.keys) &&
-  isStringArray(value.left) &&
+  isString(value.image) &&
+  isStringArray(value.kept) &&
+  isString(value.keptIn) &&
   isStringArray(value.warnings) &&
   isArrayOf(isMergeRefusal)(value.refusals) &&
   isString(value.token);

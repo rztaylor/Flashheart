@@ -36,9 +36,11 @@
       "ALF",
       "DE"
     ],
-    "left": [
+    "image": "",
+    "kept": [
       "notes.txt"
     ],
+    "keptIn": ".flashheart/merged/delta",
     "warnings": [
       "workstream \"Board UI\" is in both projects (board-ui in delta, board-ui in alpha); retitle one afterwards to tell them apart"
     ],

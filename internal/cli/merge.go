@@ -182,7 +182,7 @@ func mergeMoved(plan store.MergePlan) string {
 
 // writeMergePreview prints the plan as the board's MergePreview words it:
 // what moves, the keys the target will own, workstreams renamed,
-// repositories added, files deleted with the source's folder, warnings,
+// repositories added, the badge the target takes, files kept, warnings,
 // and that the merge cannot be undone.
 func writeMergePreview(w io.Writer, plan store.MergePlan) {
 	source := displayName(plan.SourceDisplayName, plan.Source)
@@ -198,9 +198,12 @@ func writeMergePreview(w io.Writer, plan store.MergePlan) {
 	}
 	writeMergeList(w, "Workstreams renamed", "", renamed)
 	writeMergeList(w, "Repositories added", "", plan.Repos)
-	writeMergeList(w, "Files that will be deleted",
-		fmt.Sprintf("Flashheart does not know these files in %s's folder, so they are not moved: they are deleted with it. Copy any you need first.", source),
-		plan.Left)
+	if plan.Image != "" {
+		fmt.Fprintf(w, "\n%s has no badge picture, so it takes %s's.\n", target, source)
+	}
+	writeMergeList(w, "Files kept",
+		fmt.Sprintf("These other files in %s's folder move to %s in the board folder.", source, plan.KeptIn),
+		plan.Kept)
 	for _, warning := range plan.Warnings {
 		fmt.Fprintln(w)
 		fmt.Fprintln(w, "Warning: "+warning)

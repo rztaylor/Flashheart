@@ -94,9 +94,14 @@ type MergePlan struct {
 	// derived and unused) and its own former keys. Keys are every key the
 	// target owns afterwards, its key first.
 	FormerKeys, Keys []string
-	// Left are entries of the source folder the merge does not carry and
-	// that go with it: files Flashheart does not know, relative to it.
-	Left []string
+	// Image is the source's badge image, when it becomes the target's
+	// because the target has none; "" otherwise.
+	Image string
+	// Kept are the source folder's other entries (mergeKept), relative to
+	// it, which the merge moves to the folder KeptIn, relative to the root;
+	// KeptIn is "" when there are none.
+	Kept   []string
+	KeptIn string
 	// Warnings are things to know that do not stop the merge, such as
 	// workstream titles both projects use.
 	Warnings []string
@@ -223,8 +228,14 @@ func (s *Store) PlanProjectMerge(source, target string, live LiveSessions) (Merg
 		}
 	}
 	plan.Keys = append(into.Keys(), plan.FormerKeys...)
-	if plan.Left, err = s.mergeLeftovers(source); err != nil {
+	if from.Image != "" && into.Image == "" && !s.Exists(path.Join(target, from.Image)) {
+		plan.Image = from.Image
+	}
+	if plan.Kept, err = s.mergeKept(source, plan.Image); err != nil {
 		return MergePlan{}, err
+	}
+	if len(plan.Kept) > 0 {
+		plan.KeptIn = s.mergeKeptIn(source)
 	}
 	if plan.Refused() {
 		return plan, nil
@@ -345,39 +356,6 @@ func mergeSlug(key, slug string, taken func(string) bool) string {
 			return candidate
 		}
 	}
-}
-
-// mergeCarried are the entries of a project folder the merge carries or
-// replaces; anything else is left to go with the folder.
-var mergeCarried = []string{"project.yaml", "tickets", "workstreams", archiveDir, ".flashheart"}
-
-// mergeLeftovers lists what the merge would not carry out of the source
-// folder: entries it does not know at the top, and entries of its ticket
-// folders' parents that are not ticket folders.
-func (s *Store) mergeLeftovers(source string) ([]string, error) {
-	_, fsys, err := s.handle()
-	if err != nil {
-		return nil, err
-	}
-	entries, err := fs.ReadDir(fsys, source)
-	if err != nil {
-		return nil, err
-	}
-	var left []string
-	for _, entry := range entries {
-		if !slices.Contains(mergeCarried, entry.Name()) {
-			left = append(left, entry.Name())
-		}
-	}
-	for _, dir := range ticketDirs {
-		entries, _ := fs.ReadDir(fsys, path.Join(source, dir))
-		for _, entry := range entries {
-			if _, _, ok := board.ParseFolder(entry.Name()); !ok || !entry.IsDir() {
-				left = append(left, path.Join(dir, entry.Name()))
-			}
-		}
-	}
-	return left, nil
 }
 
 // mergeToken fingerprints what a merge of source into target depends on:

@@ -82,7 +82,9 @@
       "AL",
       "ALF"
     ],
-    "left": [],
+    "image": "",
+    "kept": [],
+    "keptIn": "",
     "warnings": [
       "workstream \"Board UI\" is in both projects (board-ui in alpha, board-ui in delta); retitle one afterwards to tell them apart"
     ],

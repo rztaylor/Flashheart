@@ -38,8 +38,7 @@ All notable changes to this project are documented here. The project follows
   recorded in the project's history (FH-206).
 - **Merge a project into another from the board.** *Merge into…* on a
   project's archive, or on its row in All projects' archive, asks which
-  project to merge it into, shows the preview, including any files in
-  the project's folder that would be deleted, or why the merge cannot be
+  project to merge it into, shows the preview or why the merge cannot be
   made, and merges on confirm, then opens the project it joined. If the
   board changed after the preview, the dialog shows the new preview
   instead of merging (FH-207).
@@ -49,6 +48,10 @@ All notable changes to this project are documented here. The project follows
   asking, for scripts. Name each project by its folder or its key. When
   the merge cannot be made, or there is no terminal to ask in and no
   `--yes`, it says why and exits 1 without changing anything (FH-208).
+- **A merge deletes none of your own files.** The merged project's badge
+  picture goes to the project it joined if that has none. Notes and any
+  other files you put in its folder are kept in `.flashheart/merged` in
+  the board folder, and the preview lists them (FH-222).
 
 ### Changed
 

@@ -372,8 +372,7 @@ func TestPlanProjectMergeTokenCoversBothProjects(t *testing.T) {
 	}
 }
 
-// What the merge leaves behind (files Flashheart does not know in the
-// source folder) and workstream titles the projects share are listed.
+// The source folder's other files, which the merge keeps, and workstream titles the projects share are listed.
 func TestPlanProjectMergeWarns(t *testing.T) {
 	t.Parallel()
 
@@ -385,8 +384,8 @@ func TestPlanProjectMergeWarns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(plan.Left, "notes.txt") || slices.Contains(plan.Left, "project.yaml") || slices.Contains(plan.Left, ".flashheart") {
-		t.Errorf("left = %q", plan.Left)
+	if !slices.Equal(plan.Kept, []string{"notes.txt"}) || plan.KeptIn != ".flashheart/merged/ccp" {
+		t.Errorf("kept = %q in %q", plan.Kept, plan.KeptIn)
 	}
 	if !slices.ContainsFunc(plan.Warnings, func(w string) bool { return strings.Contains(w, "billing") }) {
 		t.Errorf("warnings = %q", plan.Warnings)

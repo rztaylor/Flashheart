@@ -28,7 +28,7 @@ export const mergeTargets = (projects: ProjectSummary[], source: string) =>
 // MergeProjectDialog merges a project into another (FH-207): the person
 // chooses the target, reads the store's preview (what moves, workstreams
 // renamed, repositories added, the keys the target will own and the files
-// deleted with the project's folder) or why the merge cannot be made, and
+// kept and where) or why the merge cannot be made, and
 // merges with the preview's token. When the board changed since the
 // preview, the preview is read again before anything is merged.
 export function MergeProjectDialog({
@@ -234,13 +234,19 @@ export function MergePreview({ plan }: { plan: MergePlan }) {
           ))}
         </PreviewList>
       ) : null}
-      {plan.left.length > 0 ? (
+      {plan.image ? (
+        <p>
+          {plan.targetDisplayName} has no badge picture, so it takes{" "}
+          {plan.sourceDisplayName}'s.
+        </p>
+      ) : null}
+      {plan.kept.length > 0 ? (
         <PreviewList
-          title="Files that will be deleted"
-          note={`Flashheart does not know these files in ${plan.sourceDisplayName}'s folder, so they are not moved: they are deleted with it. Copy any you need first.`}
+          title="Files kept"
+          note={`These other files in ${plan.sourceDisplayName}'s folder move to ${plan.keptIn} in the board folder.`}
         >
-          {plan.left.map((file) => (
-            <li key={file} className="font-mono text-xs break-all text-danger">
+          {plan.kept.map((file) => (
+            <li key={file} className="font-mono text-xs break-all">
               {file}
             </li>
           ))}

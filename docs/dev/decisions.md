@@ -2723,3 +2723,26 @@ target (rejected: readers would need to know about it, and the day files
 would not be in time order); recording per-file progress in the journal
 (rejected: the write and the journal update cannot be one atomic step,
 so content-based de-duplication is needed anyway).
+
+## 2026-12-21 — D95: A merge keeps the person's own files
+
+Decision (FH-222, PRJ-7; board-format §Merging projects): a merge no
+longer deletes the entries of the source folder it does not know. A
+journalled `files` step before `source` gives the target the source's
+badge image when it has none, and moves the rest to
+`<root>/.flashheart/merged/<source>/`. The preview lists them and names
+the folder.
+
+- **Outside every project.** A board folder ignores unknown files, but the
+  root's `.flashheart/` is never read as a project, cannot clash with the
+  target's own files, and keeps one place to look.
+- **A new folder per merge.** A later project of the same name gets
+  `<source>-2`, so nothing is overwritten. The journal records the folder
+  before anything moves, so a resumed merge uses the same one.
+- **Read again at the step**, not taken from the plan, so a file added
+  after the preview is kept as well.
+- `.DS_Store` is the Finder's, made again at will, and is not kept.
+
+Options: moving the files into the target's folder (rejected: names can
+clash, and a second merge would mix them); refusing a merge while there
+are such files (rejected: every project with a badge would be refused).
