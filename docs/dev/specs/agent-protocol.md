@@ -124,6 +124,7 @@ writing.
 | `question.delivered` | whoever delivers it (§4) | `id` |
 | `comment.delivered` | whoever delivers it (§4) | `ticket`, `comment` (its id in the ticket's `activity.md`), `type` (`comment` or `change-request`), on the run it was sent to; never its text. A comment a person sent from the board is also marked `delivered` on the comment itself (FH-127) |
 | `comment.added` / `comment.edited` / `comment.deleted` | UI | `ticket`, `comment` (its id in the ticket's `activity.md`), `by: human`; `fields: [state]` on `comment.edited` when only its state changed (a change requested, resolved or reopened, FH-126); never its text (D47); `comment.deleted` when the person deleted it (FH-140) |
+| `project.merged` | UI or command line, when a project is merged into this one (`PRJ-7`, FH-206) | `source` (the merged project's name), `key` (its key, which its tickets keep); `run`, `agent`: `human`; in the target's log, at the time the merge started; never its tickets |
 
 ### Activity records
 
@@ -1521,6 +1522,15 @@ numbered under one, `project` accepts one, and the keys in use that
 `board_context` lists include them. Ids that were not found before are
 found now; no tool input, output field, event or skill text changes, so
 the version stays 2.
+
+Additive change within version 2 (D94, FH-206, 2026-12-20): merging a
+project into another (`PRJ-7`) carries its event log, sessions' activity
+state and inboxes into the target, its events and the comments in its
+inboxes renamed to the target's project, and records the new kind
+`project.merged` (§3), the human's. An answer or comment waiting for a
+session reaches it from the target as before. A reader that predates the
+kind skips it, and no tool, input or hook output changes shape, so the
+version stays 2.
 
 Additive changes within version 1: `create_workstream`, workstream
 membership kept in step by the ticket tools (§7.4), and `board_context`

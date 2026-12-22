@@ -439,4 +439,9 @@ func TestRunFinishesAnUnfinishedMerge(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, ".flashheart", "merge.json")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("journal: %v (stderr %q)", err, stderr.String())
 	}
+	// The history steps this journal predates ran too: the merge is
+	// recorded in the target's log (FH-206).
+	if log, err := os.ReadFile(filepath.Join(root, "beta", ".flashheart", "events", "2026-10-05.jsonl")); err != nil || !strings.Contains(string(log), `"kind":"project.merged"`) {
+		t.Errorf("beta's log = %s, %v", log, err)
+	}
 }

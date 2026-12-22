@@ -2680,3 +2680,46 @@ Options: copy everything then delete the source (rejected: a crash
 leaves tickets in both projects); move the whole project folder and
 rename the target into it (rejected: the target keeps its name, key and
 settings); resume on every store open (rejected: see above).
+
+## 2026-12-20 — D94: A merge carries the history through formats its owners combine
+
+Decision (FH-206, PRJ-7; board-format §Merging projects): the merge's
+journal gains four steps before `source`, `events`, `activity`,
+`inboxes` and `record`, so a project's event log, its sessions' activity
+state and their undelivered answers and comments are not deleted with
+its folder.
+
+- **Store moves files; their owners combine them.** Store runs the steps
+  under the locks and journal, writing each target file whole and
+  atomically before removing the source's, but does not read event,
+  inbox or activity formats. `store.MergeHistory` combines them:
+  `events.History` for the event log, inboxes and the `project.merged`
+  record, with `hooks.CombineActivity` for activity state. Callers pass
+  it to `MergeProject` and `ResumeMerge`, so a merge cannot run without
+  it; a nil one is refused before anything is written.
+- **Idempotent by content.** Combining a result with the same source
+  changes nothing: a source line the target already holds is left out
+  (as many times as it holds it), activity keeps the later state per run,
+  and `record` writes its event once, at the journal's start time. A step
+  cut short between writing the target and removing the source therefore
+  carries nothing twice, and lines a hook appended to the source before
+  the resume are carried too. Two identical lines in both projects'
+  logs before the merge would be kept once; envelopes carry the run and
+  a millisecond time, so this is not expected.
+- **The source's events become the target's.** Events and inbox entries
+  naming the source as their project (and a claim's `home`) are renamed,
+  so runs, open questions and comment delivery resolve in the target.
+  Other projects' logs and inboxes naming the source are left; see the
+  follow-up in the workstream.
+- **Concurrent writers.** Every writer of these files holds the project
+  lock, as the merge holds both, and a writer that waited for the
+  source's lock finds it gone and writes nothing. The index's run
+  tracker reads files from offsets, so it reads every log again when a
+  project disappears.
+
+Options: store parsing the envelope itself (rejected: the formats belong
+to events and hooks); keeping the source's log as a separate file in the
+target (rejected: readers would need to know about it, and the day files
+would not be in time order); recording per-file progress in the journal
+(rejected: the write and the journal update cannot be one atomic step,
+so content-based de-duplication is needed anyway).

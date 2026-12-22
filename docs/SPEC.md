@@ -167,8 +167,11 @@ watches the root and keeps an in-memory index; the UI is optional.
   preview showed. The merge moves every ticket folder (history, comments,
   review and files included), renames clashing workstreams with every
   reference to them, adds the source's keys, repositories and retired ids
-  to the target's `project.yaml`, moves its UI preferences and removes the
-  source folder; other projects' `depends-on` entries stay and resolve.
+  to the target's `project.yaml`, moves its UI preferences, carries its
+  event log (merged into the target's by time), sessions' activity and
+  undelivered answers and comments, which reach their sessions from the
+  target, records the merge in the target's log and removes the source
+  folder; other projects' `depends-on` entries stay and resolve.
   Agents in the source's repositories then record in the target (`PRJ-3`).
   A
   merge cut short by a crash is finished from its journal by the next

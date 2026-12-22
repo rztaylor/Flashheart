@@ -107,6 +107,30 @@ func (s *sessionState) expire(at time.Time) {
 	}
 }
 
+// CombineActivity combines a session's activity state in the two
+// projects of a merge (store.MergeHistory, FH-206): every run of either,
+// for a run in both the state with the later hook event (the target's on
+// a tie), and the target's claim reminder, else the source's. Combining
+// the result with the same source again changes nothing; state that
+// cannot be read counts as none, as everywhere.
+func CombineActivity(target, source []byte) ([]byte, error) {
+	combined, other := decodeState(target), decodeState(source)
+	for id, r := range other.Runs {
+		if mine, ok := combined.Runs[id]; !ok || r.Last.After(mine.Last) {
+			combined.Runs[id] = r
+		}
+	}
+	if combined.Claim == "" {
+		combined.Claim = other.Claim
+	}
+	combined.bound()
+	data := combined.encode()
+	if data == nil {
+		return target, nil
+	}
+	return data, nil
+}
+
 // bound keeps the most recently active runs.
 func (s *sessionState) bound() {
 	for len(s.Runs) > maxStateRuns {

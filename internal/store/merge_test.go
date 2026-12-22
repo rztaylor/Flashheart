@@ -15,11 +15,13 @@ import (
 
 const mergeConfig = "version: 2\nui:\n  theme: dark\n  scopes:\n    ccp: {view: table, workstream: {include: [ui]}}\n  expanded_workstreams:\n    ccp: [ui, api]\n    com: [billing]\n"
 
-// mergeStore is mergeRoot with UI preferences, opened at a fixed clock.
+// mergeStore is mergeRoot with UI preferences and history in both
+// projects (putHistory), opened at a fixed clock.
 func mergeStore(t *testing.T) (*Store, string) {
 	t.Helper()
 	root := mergeRoot(t)
 	write(t, filepath.Join(root, ".flashheart", "config.yaml"), mergeConfig)
+	putHistory(t, root)
 	s := open(t, root)
 	s.SetClock(func() time.Time { return fixedNow })
 	return s, root
@@ -31,7 +33,7 @@ func merge(t *testing.T, s *Store) MergePlan {
 	if err != nil || plan.Refused() {
 		t.Fatalf("plan = %+v, %v", plan.Refusals, err)
 	}
-	merged, err := s.MergeProject("ccp", "com", plan.Token, nil)
+	merged, err := s.MergeProject("ccp", "com", plan.Token, nil, testHistory{})
 	if err != nil {
 		t.Fatalf("merge: %v", err)
 	}
@@ -183,7 +185,7 @@ func TestMergeProjectRefusesAStaleToken(t *testing.T) {
 	write(t, filepath.Join(root, "ccp", "tickets", "CCP-1-panel", "CCP-1-panel.md"), mergeTicket("CCP-1", "Panel v2", ""))
 	before := rootFiles(t, root)
 	var conflict *ConflictError
-	if _, err := s.MergeProject("ccp", "com", plan.Token, nil); !errors.As(err, &conflict) || !errors.Is(err, ErrConflict) {
+	if _, err := s.MergeProject("ccp", "com", plan.Token, nil, testHistory{}); !errors.As(err, &conflict) || !errors.Is(err, ErrConflict) {
 		t.Fatalf("err = %v", err)
 	}
 	if got := rootFiles(t, root); len(got) != len(before) {
@@ -202,7 +204,7 @@ func TestMergeProjectRefusesWhatThePreviewRefuses(t *testing.T) {
 	before := rootFiles(t, root)
 	live := func() ([]LiveSession, error) { return []LiveSession{{Run: "claude:x", Project: "ccp"}}, nil }
 	var refused *MergeRefusedError
-	if _, err := s.MergeProject("ccp", "com", plan.Token, live); !errors.As(err, &refused) || refused.Refusals[0].Reason != RefuseLiveSession || !errors.Is(err, ErrInvalidInput) {
+	if _, err := s.MergeProject("ccp", "com", plan.Token, live, testHistory{}); !errors.As(err, &refused) || refused.Refusals[0].Reason != RefuseLiveSession || !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("err = %v", err)
 	}
 	if got := rootFiles(t, root); len(got) != len(before) {
@@ -244,7 +246,7 @@ func TestMergeProjectRefusesSymbolicLinks(t *testing.T) {
 			before := rootFiles(t, root)
 			plan, err := s.PlanProjectMerge("ccp", "com", nil)
 			if err == nil && !plan.Refused() {
-				_, err = s.MergeProject("ccp", "com", plan.Token, nil)
+				_, err = s.MergeProject("ccp", "com", plan.Token, nil, testHistory{})
 			}
 			if err == nil && !plan.Refused() {
 				t.Fatal("a merge through a link went ahead")
@@ -282,7 +284,9 @@ func TestAnInterruptedMergeConverges(t *testing.T) {
 	merge(t, s)
 	want := rootFiles(t, clean)
 	points := mergePoints(t)
-	for _, required := range []string{"journal", "step renames", "step project", "ticket tickets/CCP-1-panel", "ticket .archive/tickets/CCP-2-gone", "step tickets", "workstream api.md", "step workstreams", "step preferences", "step source"} {
+	for _, required := range []string{"journal", "step renames", "step project", "ticket tickets/CCP-1-panel", "ticket .archive/tickets/CCP-2-gone", "step tickets", "workstream api.md", "step workstreams", "step preferences",
+		"event 2026-10-04.jsonl", "event 2026-10-05.jsonl", "step events", "activity claude--s1.json", "activity claude--s2.json", "step activity",
+		"inbox claude--s1.jsonl", "inbox claude--s2.jsonl", "step inboxes", "step record", "step source"} {
 		if !slices.Contains(points, required) {
 			t.Fatalf("points = %q, missing %q", points, required)
 		}
@@ -302,7 +306,7 @@ func TestAnInterruptedMergeConverges(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.MergeProject("ccp", "com", plan.Token, nil); !errors.Is(err, crash) {
+			if _, err := s.MergeProject("ccp", "com", plan.Token, nil, testHistory{}); !errors.Is(err, crash) {
 				t.Fatalf("err = %v", err)
 			}
 			if _, err := os.Stat(filepath.Join(root, mergeJournalFile)); err != nil {
@@ -314,14 +318,14 @@ func TestAnInterruptedMergeConverges(t *testing.T) {
 			}
 			s.mergeFault = nil
 			if index%2 == 0 {
-				journal, err := s.ResumeMerge()
+				journal, err := s.ResumeMerge(testHistory{})
 				if err != nil || journal == nil || journal.Source != "ccp" || journal.Target != "com" {
 					t.Fatalf("resume = %+v, %v", journal, err)
 				}
 			} else {
 				// The next merge call finishes it first; this one then
 				// finds nothing to merge.
-				if _, err := s.MergeProject("ccp", "com", plan.Token, nil); err == nil {
+				if _, err := s.MergeProject("ccp", "com", plan.Token, nil, testHistory{}); err == nil {
 					t.Error("merging a merged project again went ahead")
 				}
 			}
@@ -358,13 +362,13 @@ func TestAResumedMergeFinishesAHalfDoneRename(t *testing.T) {
 		return nil
 	}
 	plan, _ := s.PlanProjectMerge("ccp", "com", nil)
-	if _, err := s.MergeProject("ccp", "com", plan.Token, nil); !errors.Is(err, crash) {
+	if _, err := s.MergeProject("ccp", "com", plan.Token, nil, testHistory{}); !errors.Is(err, crash) {
 		t.Fatalf("err = %v", err)
 	}
 	old := readText(t, filepath.Join(root, "ccp", "workstreams", "ui.md"))
 	write(t, filepath.Join(root, "ccp", "workstreams", "ccp-ui.md"), strings.Replace(old, "slug: ui", "slug: ccp-ui", 1))
 	s.mergeFault = nil
-	if _, err := s.ResumeMerge(); err != nil {
+	if _, err := s.ResumeMerge(testHistory{}); err != nil {
 		t.Fatal(err)
 	}
 	got := rootFiles(t, root)
@@ -383,7 +387,7 @@ func TestResumeMergeWithoutAJournalDoesNothing(t *testing.T) {
 
 	s, root := mergeStore(t)
 	before := rootFiles(t, root)
-	if journal, err := s.ResumeMerge(); journal != nil || err != nil {
+	if journal, err := s.ResumeMerge(testHistory{}); journal != nil || err != nil {
 		t.Errorf("resume = %+v, %v", journal, err)
 	}
 	if got := rootFiles(t, root); len(got) != len(before) {
@@ -397,7 +401,7 @@ func TestABrokenJournalStopsMerges(t *testing.T) {
 
 	s, root := mergeStore(t)
 	write(t, filepath.Join(root, mergeJournalFile), "{not json")
-	if _, err := s.ResumeMerge(); err == nil {
+	if _, err := s.ResumeMerge(testHistory{}); err == nil {
 		t.Error("a broken journal resumed")
 	}
 	plan, err := s.PlanProjectMerge("ccp", "com", nil)
