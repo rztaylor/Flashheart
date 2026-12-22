@@ -2612,3 +2612,37 @@ an alias table at the root (rejected: the project that owns the ids is
 the natural place, and an archived or restored project carries its keys
 with it); a key per ticket folder (rejected: more state for the same
 answer).
+
+## 2026-12-20 — D92: A project merge is previewed by the store, with a token scoped to what it moves
+
+Decision (FH-204, PRJ-7; board-format §Merging projects): merging one
+project into another starts from `store.PlanProjectMerge`, a preview the
+board's API (FH-207) and the command line (FH-208) both render, so they
+cannot disagree about what a merge does.
+
+- **Refusals are data.** Everything but an invalid name comes back as a
+  `MergeRefusal` (a typed reason and a message) inside the plan, with the
+  rest of the plan filled where it can be, so a caller shows what the
+  merge would do and why it cannot yet. A refused plan has no token.
+- **Live sessions come from the caller.** `events` imports `store`, so the
+  store cannot fold the event log; the caller passes a `LiveSessions`
+  function returning sessions that are not ended (their home project and
+  live claim). The merge calls it again under its locks.
+- **The token covers what the merge depends on, not everything.** All of
+  the source's files except its `.flashheart/` folder, and the target's
+  `project.yaml`, ticket folder names and workstream files. Hashing the
+  target's tickets or either event log would make every preview stale
+  while agents work in the target, and none of that changes what moves.
+  Attachments count by size and modification time, not content, so a
+  preview of a project with large files stays quick.
+- **Clashing workstreams take the source key's prefix**, `<key>-<slug>`,
+  then `-2`, `-3` and so on, skipping numbers ending in `0`, within the
+  100-character slug rule. Shared titles are a warning, not a rename:
+  titles are the person's words, and two workstreams that already share
+  a title load and edit as they are (D76).
+
+Options: refuse with an error per reason (rejected: the preview would
+stop at the first reason and show nothing else); hash every file of both
+projects, as a ticket's permanent delete does for its folder (rejected:
+the target is usually in use); rename shared titles too (rejected: see
+above).

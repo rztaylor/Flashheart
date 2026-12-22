@@ -806,3 +806,38 @@ adds its key to `<root>/.flashheart/retired.yaml` (`keys: [AL]`), and
 removes the directory. All of it is by project name, never a path, and a
 symbolic link anywhere on the project's path is refused. A writer that was waiting for a
 project's lock while it was archived finds it gone and writes nothing.
+
+## Merging projects
+
+A live project (the source) can be merged into another live project (the
+target) so its tickets keep their ids (PRJ-7, FH-204, D92): the target
+takes the source's key, and any former keys it had, as `former_keys`
+(§Ticket ids).
+
+The preview (`store.PlanProjectMerge`, shared by the board and the
+command line) takes no lock and writes nothing. It lists the source's
+live and then archived tickets that move, its workstreams with their
+slugs in the target, the repositories and retired ids the target gains,
+the keys the target owns afterwards, entries of the source folder the
+merge does not carry (files Flashheart does not know, at its top or
+beside its ticket folders), and workstream titles both projects use. A
+source workstream whose slug the target already has is renamed
+`<source key in lower case>-<slug>`; when that is taken too (in either
+project, or by an earlier rename) a number is added, `-2`, `-3` and so on,
+skipping numbers that end in `0`, shortened to stay a valid slug.
+
+It refuses, with a reason each, when the source is the target, either is
+missing or archived, the target has no key of its own in `project.yaml`,
+a live agent session works in the source or holds a claim on one of its
+tickets (the caller folds the event log and passes the live sessions;
+store does not read it), or an id, live, archived or retired, would be in
+the target twice. A refused preview has no token.
+
+Its token fingerprints what the merge depends on: every file of the
+source but its own `.flashheart/` folder (event log, inboxes, locks), by
+path, size, modification time and, for markdown and YAML, content; and of
+the target its `project.yaml`, its live and archived ticket folders'
+names and its workstream files. Agents working on the target's tickets
+therefore do not make a preview stale, while anything that changes what
+moves or what clashes does. A merge given a token that no longer matches
+is refused and writes nothing.
