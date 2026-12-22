@@ -31,9 +31,7 @@ export interface MenuChoice<T extends string = string> {
 }
 
 export type MenuEntry<T extends string = string> =
-  | MenuAction
-  | MenuChoice<T>
-  | { kind: "rule"; id: string };
+  MenuAction | MenuChoice<T> | { kind: "rule"; id: string };
 
 interface MenuProps<T extends string> {
   // label is the button's accessible name and tooltip.

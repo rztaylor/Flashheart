@@ -1,12 +1,7 @@
 import type { ComponentPropsWithRef } from "react";
 
 type Variant =
-  | "primary"
-  | "secondary"
-  | "quiet"
-  | "band"
-  | "danger"
-  | "danger-quiet";
+  "primary" | "secondary" | "quiet" | "band" | "danger" | "danger-quiet";
 
 interface ButtonProps extends ComponentPropsWithRef<"button"> {
   variant?: Variant;
