@@ -9,6 +9,9 @@
       "displayName": "Alpha",
       "key": "AL",
       "keyDerived": false,
+      "formerKeys": [
+        "ALF"
+      ],
       "repos": [
         "/Users/example/src/alpha"
       ],

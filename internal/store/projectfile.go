@@ -17,9 +17,12 @@ import (
 type projectFile struct {
 	Name string
 	// Key is a valid key (board.ValidKey), or "" when there is none.
-	Key    string
-	NextID int
-	Repos  []string
+	Key string
+	// FormerKeys are valid keys the project used to have (FH-203), not
+	// repeated and not Key.
+	FormerKeys []string
+	NextID     int
+	Repos      []string
 	// Retired lists permanently deleted ticket ids (EDIT-8).
 	Retired []string
 	// Settings are per-project overrides of config.yaml (CFG-1).
@@ -108,6 +111,18 @@ func parseProjectFile(project string, data []byte) projectFile {
 			f.Key = key
 		default:
 			f.Warnings = append(f.Warnings, fmt.Sprintf("key %q in project.yaml is not 2–10 uppercase letters or digits starting with a letter; using %s", key, board.DeriveKey(project)))
+		}
+	}
+	for _, former := range list("former_keys") {
+		switch {
+		case !board.ValidKey(former):
+			f.Warnings = append(f.Warnings, fmt.Sprintf("former key %q in project.yaml is not 2–10 uppercase letters or digits starting with a letter; it is ignored", former))
+		case slices.Contains(f.FormerKeys, former):
+			f.Warnings = append(f.Warnings, fmt.Sprintf("former key %s is listed twice in project.yaml", former))
+		case former == f.Key:
+			f.Warnings = append(f.Warnings, fmt.Sprintf("former key %s is the project's key; it is ignored", former))
+		default:
+			f.FormerKeys = append(f.FormerKeys, former)
 		}
 	}
 	return f

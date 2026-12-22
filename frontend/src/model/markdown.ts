@@ -106,6 +106,16 @@ interface MdNode {
   children?: MdNode[];
 }
 
+// projectKeys is the set of keys a bare id links by: every project's key
+// and the keys it used to have (FH-203).
+export function projectKeys(
+  projects: { key: string; formerKeys?: string[] }[],
+): Set<string> {
+  return new Set(
+    projects.flatMap((project) => [project.key, ...(project.formerKeys ?? [])]),
+  );
+}
+
 const idInText = /\b([A-Z][A-Z0-9]{1,9})-([1-9][0-9]*)\b(?![A-Za-z0-9-])/g;
 
 // ticketRefs splits plain text (a criterion, a handoff step, a blocking

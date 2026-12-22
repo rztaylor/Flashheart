@@ -22,11 +22,18 @@ type Board struct {
 type ArchivedProject struct {
 	Name, DisplayName, Key string
 	KeyDerived             bool
-	Repos                  []string
+	// FormerKeys are keys it used to have; they stay taken (FH-203).
+	FormerKeys []string
+	Repos      []string
 	// IDs are its tickets' ids, live and archived within it.
 	IDs []string
 	// Archived is when it was archived (its directory's modification time).
 	Archived time.Time
+}
+
+// Keys lists the archived project's key and then its former keys.
+func (p ArchivedProject) Keys() []string {
+	return append([]string{p.Key}, p.FormerKeys...)
 }
 
 // Ref names a ticket (ID is its id) or a workstream (ID is its slug) in a

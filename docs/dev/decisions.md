@@ -2580,3 +2580,35 @@ station's tracks on hover only (rejected as the fix: the picture must
 read without pointing, though it may come later); an exhaustive search
 for the fewest crossings (rejected: tens of milliseconds on a 25-ticket
 line, and it had to give up past seven lanes in a gap).
+
+## 2026-12-20 — D91: A project owns ids under its former keys
+
+Decision (FH-203; extends KEY-5, board-format §Ticket ids): `project.yaml`
+may list `former_keys`, keys the project used to have. The project owns
+ids under them as fully as under its key, and a former key is reserved
+like a key. This is the foundation for merging one project into another
+(workstream merge-one-project-into-another): the merged project's
+tickets keep their ids instead of being renamed.
+
+- **One test of ownership.** `board.Project.HasKey` and `HasKeyOf` (key or
+  any former key) replace every comparison of an id's prefix with
+  `Project.Key`: the key-mismatch warning, the MCP server's ticket lookup,
+  its `project` argument and ticket-to-project mapping, and the board's
+  unarchive. Lookups that already go by id alone (the index, the board's
+  ticket routes) need nothing.
+- **Numbering stays on the current key.** `next_id` and the highest-number
+  scan read only ids under `key`, so a merged project's old numbers never
+  move the target's counter, and new tickets never take a former key.
+- **Former keys stay taken.** Key choice treats a live or archived
+  project's former keys as owned, deleting an archived project retires its
+  former keys with its key, and `CheckKeys` warns on both projects when a
+  key or former key is listed twice across the root.
+- **Agents.** Accepting more ids is additive: no tool, field or skill text
+  changes shape, so `PROTOCOL_VERSION` stays 2 (agent-protocol §14).
+
+Options: rename merged tickets to the target's key (rejected: ids are how
+tickets are named everywhere, KEY-3, and are never renumbered, KEY-2);
+an alias table at the root (rejected: the project that owns the ids is
+the natural place, and an archived or restored project carries its keys
+with it); a key per ticket folder (rejected: more state for the same
+answer).

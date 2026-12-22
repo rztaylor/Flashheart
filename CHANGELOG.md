@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The project follows
 
 ## Unreleased
 
+### Added
+
+- **A project can own tickets numbered under a key it used to have.**
+  List the old keys as `former_keys` in the project's `project.yaml`:
+  its tickets keep their ids, show no key warning, and open, move,
+  archive, restore and take attachments as usual, from the board and
+  from agents. New tickets use the current key, and no other project can
+  take a former key. This is the groundwork for merging one project into
+  another (FH-203).
+
 ### Changed
 
 - **Building Flashheart now needs Go 1.27.4 or later.** The release

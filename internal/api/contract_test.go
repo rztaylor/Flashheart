@@ -195,7 +195,8 @@ func runContract(t *testing.T) *contract {
 	// Every list a guard reads has an item: a project with no key yet,
 	// for a key that is taken (KEY-5); a ticket and a workstream blocked
 	// from outside; references to the archived AL-8 and to beta, whose
-	// deletes rewrite them; an archived project with a repository.
+	// deletes rewrite them; an archived project with a repository; a
+	// project with a former key.
 	writeFile(t, filepath.Join(root, "gamma", "project.yaml"), "name: Gamma\n")
 	writeFile(t, filepath.Join(root, "alpha", "workstreams", "offline.md"), "---\nslug: offline\nstatus: active\npriority: low\ncreated: 2026-10-02\n"+
 		"tickets:\n  - AL-6\ndepends-on-workstreams: [board-ui]\ntags: []\n---\n\n# Offline\n\n## Goal\n\nWork without the server.\n")
@@ -212,6 +213,8 @@ func runContract(t *testing.T) *contract {
 	edit("alpha/tickets/AL-1-project-skeleton/AL-1-project-skeleton.md", "depends-on: []", "depends-on: [BE-1, AL-8]")
 	edit("alpha/workstreams/board-ui.md", "  - AL-4\n", "  - AL-4\n  - AL-8\n")
 	edit("beta/project.yaml", "key: BE\n", "key: BE\nrepos:\n  - /Users/example/src/beta\n")
+	// A project that used to have another key (FH-203).
+	edit("alpha/project.yaml", "key: AL\n", "key: AL\nformer_keys: [ALF]\n")
 	// Projects are listed newest file first (summaries). The edits above are
 	// only as far apart as the filesystem's clock, which ties them on Linux
 	// (FH-176), so pin every file, then one per project: beta newest, then

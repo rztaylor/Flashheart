@@ -106,13 +106,19 @@ const commentOptional = ["sentTo", "sentToShort", "warnings"];
 
 const contract: Record<string, { guard: Guard; optional?: string[] }> = {
   info: { guard: isServerInfo },
-  projects: { guard: isProjects, optional: ["projects[].image"] },
+  projects: {
+    guard: isProjects,
+    optional: ["projects[].image", "projects[].formerKeys"],
+  },
   "projects-with-image": {
     guard: isProjects,
-    optional: ["projects[].image"],
+    optional: ["projects[].image", "projects[].formerKeys"],
   },
-  board: { guard: isBoard, optional: cardOptional },
-  "all-board": { guard: isAllBoard, optional: cardOptional },
+  board: { guard: isBoard, optional: [...cardOptional, "project.formerKeys"] },
+  "all-board": {
+    guard: isAllBoard,
+    optional: [...cardOptional, "projects[].formerKeys"],
+  },
   runs: { guard: isRuns, optional: runOptional },
   run: { guard: isRunResponse, optional: runOptional },
   changes: { guard: isChanges },

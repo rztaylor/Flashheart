@@ -5,9 +5,10 @@
   "body": {
     "error": {
       "code": "key_taken",
-      "message": "project key AL is taken; keys in use: AL, BE",
+      "message": "project key AL is taken; keys in use: AL, ALF, BE",
       "inUse": [
         "AL",
+        "ALF",
         "BE"
       ]
     }

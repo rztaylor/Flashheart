@@ -240,6 +240,11 @@ Full format: `docs/dev/specs/board-format.md`.
   the keys in use. Archived projects keep their keys, and a permanently
   deleted project's key is retired (`<root>/.flashheart/retired.yaml`), so
   no other project takes it and its ids are never reused.
+- `KEY-6` A project can own ids under keys it used to have (`former_keys`
+  in `project.yaml`, D91), so a project merged into another keeps its
+  tickets' ids. Every lookup by id, on the board and through the MCP
+  tools, accepts a former key as well as the current one; new tickets
+  use the current key; a former key stays taken like a key (`KEY-5`).
 
 ### 6.4 Views (`VIEW`)
 
