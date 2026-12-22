@@ -31,6 +31,11 @@ All notable changes to this project are documented here. The project follows
   still work. A merge cut short by a crash finishes the next time
   Flashheart serves the board (FH-205). The board and command line
   controls follow.
+- **A merge keeps the merged project's history and waiting answers.**
+  Its activity history joins the other project's in time order, and
+  answers and comments an agent session had not picked up yet reach it
+  with its next prompt from the project it joined. The merge itself is
+  recorded in the project's history (FH-206).
 
 ### Changed
 

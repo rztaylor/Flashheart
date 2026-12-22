@@ -439,3 +439,57 @@ func TestHolderIsTheLiveClaimant(t *testing.T) {
 		t.Error("an ended run holds the ticket")
 	}
 }
+
+// A project merged into another while serve runs (FH-206) rewrites the
+// target's day files with the source's events in time order and removes
+// the source: the index reads both logs again, so the source's run is
+// one run, in the target, counted once.
+func TestTheIndexRereadsTheLogsAfterAMerge(t *testing.T) {
+	t.Parallel()
+
+	index, log, clock, root := runsBoard(t)
+	if err := os.MkdirAll(filepath.Join(root, "beta", "tickets"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "beta", "project.yaml"), []byte("key: BE\nnext_id: 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	now := clock.now
+	appendEvent(t, log, now.Add(-30*time.Minute), events.RunStart, events.RunStartData{Kind: events.KindSession})
+	appendEvent(t, log, now.Add(-10*time.Minute), events.ToolUsed, events.ToolData{Tool: "Edit", OK: true, Path: "a.go"})
+	other := func(at time.Time, kind events.Kind, data any) {
+		if err := log.Append(events.Event{Time: at, Run: "codex:s2", Agent: "codex", Kind: kind, Project: "beta", Data: data}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	other(now.Add(-20*time.Minute), events.RunStart, events.RunStartData{Kind: events.KindSession})
+	other(now.Add(-15*time.Minute), events.ToolUsed, events.ToolData{Tool: "Edit", OK: true, Path: "b.go"})
+	if before, _ := index.Rebuild(); len(before.Runs) != 2 {
+		t.Fatalf("runs before = %+v", before.Runs)
+	}
+
+	s, err := store.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	plan, err := s.PlanProjectMerge("beta", "alpha", nil)
+	if err != nil || plan.Refused() {
+		t.Fatalf("plan = %+v, %v", plan.Refusals, err)
+	}
+	if _, err := s.MergeProject("beta", "alpha", plan.Token, nil, events.History{}); err != nil {
+		t.Fatal(err)
+	}
+	after, err := index.Rebuild()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var summary []string
+	for _, r := range after.Runs {
+		summary = append(summary, r.ID+" "+r.Project+" "+string(rune('0'+r.Edits)))
+	}
+	slices.Sort(summary)
+	if want := []string{"claude:s1 alpha 1", "codex:s2 alpha 1"}; !slices.Equal(summary, want) {
+		t.Errorf("runs after the merge = %q, want %q", summary, want)
+	}
+}

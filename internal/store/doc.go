@@ -13,7 +13,7 @@
 // check and slug renames, carried into saved preferences (EditWorkstream,
 // FH-170), new tickets and keys (KEY-2, KEY-5), archive, restore and
 // permanent delete of tickets and projects (EDIT-8, PRJ-5), project
-// merges with their journal (PlanProjectMerge, MergeProject, PRJ-7), attachments
+// merges with their journal and history (MergeProject, MergeHistory, PRJ-7), attachments
 // and files/index.yaml (REV-1, REV-5, REV-7), a project's image fitted by
 // imagefit (FH-151), reviews (REV-3, REV-4),
 // comments and change requests in the activity file, project.yaml,

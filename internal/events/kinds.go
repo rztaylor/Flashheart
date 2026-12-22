@@ -46,6 +46,10 @@ const (
 	// CommentDelivered records a comment or change request taken from a
 	// session's inbox and shown to it (D54), on the run it was sent to.
 	CommentDelivered Kind = "comment.delivered"
+	// ProjectMerged records, in the target's log, that a project was
+	// merged into it (PRJ-7, FH-206), as the human's: the source and its
+	// key, never its tickets.
+	ProjectMerged Kind = "project.merged"
 )
 
 // kinds is the one list of the kinds the log records, each with its data
@@ -76,6 +80,7 @@ var kinds = map[Kind]reflect.Type{
 	CommentEdited:       reflect.TypeFor[TicketData](),
 	CommentDeleted:      reflect.TypeFor[TicketData](),
 	CommentDelivered:    reflect.TypeFor[CommentDeliveredData](),
+	ProjectMerged:       reflect.TypeFor[ProjectMergedData](),
 }
 
 // Known reports a kind the log records.
@@ -225,5 +230,10 @@ func (d CommentDeliveredData) bound() Data {
 
 func (d CheckpointData) bound() Data {
 	d.Ticket = line(d.Ticket, maxRef)
+	return d
+}
+
+func (d ProjectMergedData) bound() Data {
+	d.Source, d.Key = line(d.Source, MaxNameLength), line(d.Key, maxWord)
 	return d
 }

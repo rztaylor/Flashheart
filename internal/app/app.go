@@ -14,6 +14,7 @@ import (
 	"github.com/rztaylor/flashheart/internal/buildinfo"
 	"github.com/rztaylor/flashheart/internal/config"
 	"github.com/rztaylor/flashheart/internal/events"
+	"github.com/rztaylor/flashheart/internal/hooks"
 	"github.com/rztaylor/flashheart/internal/index"
 	"github.com/rztaylor/flashheart/internal/protocol"
 	"github.com/rztaylor/flashheart/internal/questionhistory"
@@ -78,7 +79,7 @@ func Run(ctx context.Context, options Options) error {
 	}
 	// A project merge cut short is finished before the board is read
 	// (FH-205); serving goes on if it cannot be.
-	if journal, err := files.ResumeMerge(); err != nil {
+	if journal, err := files.ResumeMerge(events.History{Activity: hooks.CombineActivity}); err != nil {
 		fmt.Fprintf(stderr, "flashheart: an unfinished project merge could not be finished: %v\n", err)
 	} else if journal != nil && options.Debug {
 		fmt.Fprintf(stderr, "flashheart: finished merging %s into %s, which was cut short\n", journal.Source, journal.Target)

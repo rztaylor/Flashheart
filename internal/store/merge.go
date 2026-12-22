@@ -30,7 +30,8 @@ const mergeJournalVersion = 1
 
 // The merge's steps, in order (board-format §Merging projects). A later
 // step can be added before mergeStepSource; a journal names the steps it
-// has done, so one written by an older build runs the new step on resume.
+// has done, so one written by an older build runs the new step on resume
+// (the history steps, FH-206, mergehistory.go, were added so).
 const (
 	mergeStepRenames     = "renames"
 	mergeStepProject     = "project"
@@ -40,7 +41,10 @@ const (
 	mergeStepSource      = "source"
 )
 
-var mergeSteps = []string{mergeStepRenames, mergeStepProject, mergeStepTickets, mergeStepWorkstreams, mergeStepPreferences, mergeStepSource}
+var mergeSteps = []string{
+	mergeStepRenames, mergeStepProject, mergeStepTickets, mergeStepWorkstreams, mergeStepPreferences,
+	mergeStepEvents, mergeStepActivity, mergeStepInboxes, mergeStepRecord, mergeStepSource,
+}
 
 // RefuseUnfinished: an earlier merge was cut short and is not finished
 // yet (ResumeMerge), or its journal cannot be read.
@@ -88,9 +92,13 @@ func (e *MergeRefusedError) Unwrap() error { return ErrInvalidInput }
 // under the root lock and both projects' locks, asking live once more:
 // live must not write to the board. A symbolic link on either project's
 // path, its ticket folders' parents or a ticket folder of the source is
-// refused (ErrInvalidInput) before anything is written.
-func (s *Store) MergeProject(source, target, token string, live LiveSessions) (MergePlan, error) {
-	if _, err := s.ResumeMerge(); err != nil {
+// refused (ErrInvalidInput) before anything is written. history carries
+// the source's event log, activity state and inboxes (events.History).
+func (s *Store) MergeProject(source, target, token string, live LiveSessions, history MergeHistory) (MergePlan, error) {
+	if history == nil {
+		return MergePlan{}, fmt.Errorf("merge %s into %s: %w: no history to carry its event log with", source, target, ErrInvalidInput)
+	}
+	if _, err := s.ResumeMerge(history); err != nil {
 		return MergePlan{}, err
 	}
 	if _, err := s.checkMergePlan(source, target, token, live); err != nil {
@@ -128,7 +136,7 @@ func (s *Store) MergeProject(source, target, token string, live LiveSessions) (M
 	if err := s.mergeFaultAt("journal"); err != nil {
 		return MergePlan{}, err
 	}
-	return plan, s.runMerge(journal)
+	return plan, s.runMerge(journal, history)
 }
 
 // checkMergePlan plans the merge and refuses it when the plan does or its
@@ -151,10 +159,13 @@ func (s *Store) checkMergePlan(source, target, token string, live LiveSessions) 
 // journal is there, under the root lock and the locks of its projects
 // that still exist, and returns that journal; nil when there is none. A
 // journal that cannot be read, or that a newer build wrote, is an error
-// and is left for the person to look at.
-func (s *Store) ResumeMerge() (*MergeJournal, error) {
+// and is left for the person to look at. history is as MergeProject's.
+func (s *Store) ResumeMerge(history MergeHistory) (*MergeJournal, error) {
 	if !s.Exists(mergeJournalFile) {
 		return nil, nil
+	}
+	if history == nil {
+		return nil, fmt.Errorf("%s: %w: no history to carry the event log with", mergeJournalFile, ErrInvalidInput)
 	}
 	releaseRoot, err := s.lock(".")
 	if err != nil {
@@ -178,7 +189,7 @@ func (s *Store) ResumeMerge() (*MergeJournal, error) {
 		}
 		defer release()
 	}
-	return journal, s.runMerge(journal)
+	return journal, s.runMerge(journal, history)
 }
 
 // readMergeJournal reads the journal; nil when there is none.
@@ -235,13 +246,20 @@ func (s *Store) mergeFaultAt(point string) error {
 // runMerge carries out the journal's steps not done yet, recording each,
 // then removes the journal. Callers hold the root lock and the projects'
 // locks.
-func (s *Store) runMerge(journal *MergeJournal) error {
+func (s *Store) runMerge(journal *MergeJournal, history MergeHistory) error {
+	withHistory := func(step func(MergeHistory, *MergeJournal) error) func(*MergeJournal) error {
+		return func(journal *MergeJournal) error { return step(history, journal) }
+	}
 	run := map[string]func(*MergeJournal) error{
 		mergeStepRenames:     s.mergeRenames,
 		mergeStepProject:     s.mergeProjectFile,
 		mergeStepTickets:     s.mergeTickets,
 		mergeStepWorkstreams: s.mergeWorkstreams,
 		mergeStepPreferences: s.mergePreferences,
+		mergeStepEvents:      withHistory(s.mergeEvents),
+		mergeStepActivity:    withHistory(s.mergeActivity),
+		mergeStepInboxes:     withHistory(s.mergeInboxes),
+		mergeStepRecord:      withHistory(s.mergeRecord),
 		mergeStepSource:      s.mergeRemoveSource,
 	}
 	for _, step := range mergeSteps {
@@ -462,9 +480,9 @@ func (s *Store) mergePreferences(journal *MergeJournal) error {
 }
 
 // mergeRemoveSource removes the source folder once no ticket folder or
-// workstream file is left in it; the rest (its project.yaml, event log
-// and files Flashheart does not know, listed by the preview) goes with
-// it. The source's key is not retired: the target owns it.
+// workstream file is left in it; the rest (its project.yaml, its
+// .flashheart folder, whose history the steps before carried, and files
+// Flashheart does not know, listed by the preview) goes with it. The source's key is not retired: the target owns it.
 func (s *Store) mergeRemoveSource(journal *MergeJournal) error {
 	source := journal.Source
 	if !s.Exists(source) {

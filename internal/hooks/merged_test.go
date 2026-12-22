@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/rztaylor/flashheart/internal/events"
 	"github.com/rztaylor/flashheart/internal/store"
 )
 
@@ -41,7 +42,7 @@ func TestAMergedProjectsRepositoryRecordsInTheProjectItJoined(t *testing.T) {
 	if err != nil || plan.Refused() {
 		t.Fatalf("plan = %+v, %v", plan.Refusals, err)
 	}
-	if _, err := s.MergeProject("demo", "com", plan.Token, nil); err != nil {
+	if _, err := s.MergeProject("demo", "com", plan.Token, nil, events.History{Activity: CombineActivity}); err != nil {
 		t.Fatal(err)
 	}
 	s.Close()

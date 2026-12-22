@@ -798,7 +798,9 @@ hook has written for `stale_hours` (12), left by a session that never
 reported its end (agent-protocol §3, §4; FH-82). The only other deletions are
 permanent deletes the user confirms: of an archived ticket (`EDIT-8`), whose
 events are left to this retention, and of an archived project (`PRJ-5`),
-whose event log goes with its directory.
+whose event log goes with its directory. A project merge (`PRJ-7`,
+§Merging projects) rewrites the target's day files with the source's
+events rather than deleting them.
 
 ## Archived projects
 
@@ -884,9 +886,28 @@ in order, recording each in the journal once done:
    are (§config.yaml): its expanded finished workstreams join the
    target's, and its filter scope becomes the target's only when the
    target has none.
-6. `source`: the source folder is removed, refused while it still holds
-   a ticket folder or workstream file. Its key is not retired: the target
-   owns it.
+6. `events`: each of the source's event day files is merged into the
+   target's file of that day (FH-206): both projects' events, each file's
+   own order kept and the two interleaved by `ts`, the source's events
+   recorded with the target's `project` (and a `claim`'s `home` that
+   named the source, the target's). A line that cannot be read keeps its
+   place after the line before it. The target's file is written whole
+   and atomically, then the source's removed.
+7. `activity`: each session's activity state moves to the target; a
+   session with state in both keeps every run of either (for a run in
+   both, the state with the later hook event) and the target's claim
+   reminder, else the source's (hooks' format, `hooks.CombineActivity`).
+8. `inboxes`: each session's inbox, in `inbox/` or the old `answers/`
+   (the latter first), is appended to its inbox in the target's
+   `inbox/`; a comment or change request on a source ticket names the
+   target as its `project`, so the session's next prompt delivers it
+   from there and marks it delivered on the ticket where it is now.
+9. `record`: the target's log gains `project.merged` (agent-protocol
+   §3), the human's, at the journal's `started` time, naming the source
+   and its key and never its tickets.
+10. `source`: the source folder is removed, refused while it still holds
+    a ticket folder or workstream file. Its key is not retired: the
+    target owns it.
 
 The journal is removed last. It is JSON: `version` (1), `source`,
 `target`, `sourceKey`, `started`, the `formerKeys`, `repos`, `retired`
@@ -894,13 +915,26 @@ and workstream `renames` (old slug to new) from the plan, and `done`, the
 steps finished. Each step can run again with the same result: a rename
 cut short (the new file written, the old one not yet removed) is finished
 by removing the old file and rewriting the references left; a folder or
-file already moved is not in the source any more. A merge cut short
+file already moved is not in the source any more. A history step that
+wrote the target's file but did not remove the source's merges them
+again leaving out every source line the target holds already (as many
+times as it holds it), so nothing is carried twice and lines appended to
+the source between the crash and the resume are carried too; a session's
+activity state already moved whole is kept as it is, and `record` adds
+its event only when the target's day file does not hold it yet. A merge cut short
 anywhere is finished by `store.ResumeMerge`, which `serve` runs at
 startup, before the board is read, and every merge runs first; while the
 journal is there a preview refuses with the reason. A journal that cannot
 be read, or that a newer version wrote, stops merges until the person
 removes it. Between the crash and the resume the board reads both
 projects as they are, each ticket in one of them. Steps a later version
-adds (FH-206: the event log, session activity and inboxes) go before
-`source`; a journal that does not list one as done runs it on resume.
-Until then the source's `.flashheart/` folder goes with it.
+adds go before `source`; a journal that does not list one as done runs it
+on resume, as a journal written before FH-206 runs the four history
+steps. Every writer of the event log, inboxes and activity state holds
+the project's lock, as the merge holds both projects', so none appends
+while a history step reads and replaces a file; one that waited for the
+source's lock finds the project gone afterwards and writes nothing.
+`serve` reads every project's log again when a project disappears,
+since the merge rewrites the target's day files instead of appending.
+What is left of the source's `.flashheart/` folder (its lock, files
+Flashheart does not know) goes with it.

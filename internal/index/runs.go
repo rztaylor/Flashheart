@@ -62,6 +62,8 @@ var boardKinds = map[events.Kind]bool{
 	// A delivered comment sent from the board is marked delivered in its
 	// ticket's activity file (FH-127).
 	events.CommentDelivered: true,
+	// A merge moves the source's tickets into the target (FH-206).
+	events.ProjectMerged: true,
 }
 
 // update reads new events for the given projects, folds them, and returns
@@ -78,8 +80,11 @@ func (t *tracker) update(projects []string, now time.Time) (string, bool) {
 	var parts []string
 	for name := range t.projects {
 		if !slices.Contains(projects, name) {
-			delete(t.projects, name)
-			refold = true
+			// A project gone may have been merged into another, whose day
+			// files the merge rewrote rather than appended to (FH-206):
+			// every log is read again from the window's start.
+			t.projects, refold = map[string]*projectEvents{}, true
+			break
 		}
 	}
 	if t.humans == nil {
