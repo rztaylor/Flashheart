@@ -178,7 +178,11 @@ watches the root and keeps an in-memory index; the UI is optional.
   merge or when `serve` starts, never leaving a ticket in both projects or
   in neither (`board-format.md` §Merging projects).
   The person merges from the board (**Merge into…** on a project's
-  archive, FH-207) or the command line; agents have no merge tool. The
+  archive, FH-207) or the command line (`flashheart merge <source>
+  <target>`, FH-208: the same preview, then a `[y/N]` question; `--dry-run`
+  only shows it, `--yes` skips the question, and with no terminal and no
+  `--yes` it merges nothing; a refusal goes to stderr with exit 1;
+  projects by folder name, key or former key in any case); agents have no merge tool. The
   board's endpoints are `GET /api/projects/{project}/merge?target=` (the
   preview) and `POST /api/projects/{project}/merge` with the target and
   the preview's token.
@@ -928,7 +932,7 @@ Tool contracts: `docs/dev/specs/agent-protocol.md` §7.
 ### 6.14 CLI (`CLI`)
 
 - `CLI-1` Commands: `serve` (default), `mcp`, `hook`, `await`, `setup`,
-  `doctor`, `version`. Global `--root`. `--help` on every command.
+  `doctor`, `merge`, `version`. Global `--root`. `--help` on every command.
 - `CLI-2` Normal startup prints nothing but errors; `--debug` adds the
   listener address and (with `--foreground`) lifecycle summaries, never
   credentials.
