@@ -3,7 +3,7 @@
 - Binary: `flashheart`. Commands: `serve` (default), `mcp`, `hook <agent>
   <event>`, `await <question-id> --project NAME [--timeout DUR]`,
   `setup <agent> [--uninstall] [--yes | --dry-run]`, `doctor`,
-  `version`. `migrate` was retired with board format v1 (D55).
+  `merge <source> <target> [--yes | --dry-run]`, `version`. `migrate` was retired with board format v1 (D55).
   Global `--root` (else `FLASHHEART_ROOT`, else `~/reports/Kanban`), `--debug`,
   `--help`.
 - `hook` and `mcp` print only protocol output to stdout; `hook` always exits 0
@@ -45,5 +45,17 @@
   (D55). `setup codex` works in `$CODEX_HOME` (default `~/.codex`),
   runs no Codex command, backs up into its `flashheart-backup/`, and ends by
   telling the user to trust the hooks with `/hooks` in codex.
+- `merge` (PRJ-7, FH-208) needs no server: it finishes a merge cut short
+  (`store.ResumeMerge`), resolves each project by folder name, else its
+  key or a former key in any case (as the MCP project argument), prints
+  `store.PlanProjectMerge`'s preview to stdout in the words of the
+  board's Merge into… dialog, then asks `Merge X into Y? [y/N]` on stderr
+  like setup. `--dry-run` only shows; `--yes` merges without asking; with
+  no terminal and no `--yes` it merges nothing and exits 1 (unlike setup,
+  so a script cannot take it for a merge). A refused plan prints only
+  its reasons, on one stderr line, exit 1; a board changed between the
+  preview and the answer (stale token) exits 1 asking to run it again.
+  Live sessions come from `livesessions.For`, as serve's.
 - Usage errors exit 2; runtime failures exit 1.
-- No command deletes tickets or projects.
+- No command deletes tickets. `merge` removes the merged project's
+  folder, only after its preview and a yes or `--yes`.

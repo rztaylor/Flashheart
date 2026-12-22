@@ -43,6 +43,12 @@ All notable changes to this project are documented here. The project follows
   made, and merges on confirm, then opens the project it joined. If the
   board changed after the preview, the dialog shows the new preview
   instead of merging (FH-207).
+- **Merge projects from the command line.** `flashheart merge <source>
+  <target>` prints the same preview as the board and asks before it
+  merges; `--dry-run` only shows the preview, and `--yes` merges without
+  asking, for scripts. Name each project by its folder or its key. When
+  the merge cannot be made, or there is no terminal to ask in and no
+  `--yes`, it says why and exits 1 without changing anything (FH-208).
 
 ### Changed
 
