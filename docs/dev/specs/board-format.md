@@ -15,6 +15,7 @@ one-off conversion is retired (D55). Requirement ids refer to
 │   ├── cache/cwd.json                    cwd → project/branch cache, validated by HEAD's mtime (agent-protocol §2)
 │   ├── lock                              advisory root lock for choosing keys (KEY-5)
 │   ├── retired.yaml                      keys of permanently deleted projects (KEY-5)
+│   ├── merge.json                        journal of a project merge under way (FH-205); absent otherwise
 │   ├── hook-errors.log                   hook failures (HOOK-1), rotated at 1 MB
 │   └── serve.log                         background serve diagnostics (LIFE-4), rotated at 1 MB
 ├── .archive/<project>/                   archived projects (PRJ-5), as they were
@@ -841,3 +842,55 @@ names and its workstream files. Agents working on the target's tickets
 therefore do not make a preview stale, while anything that changes what
 moves or what clashes does. A merge given a token that no longer matches
 is refused and writes nothing.
+
+The merge (`store.MergeProject`, FH-205, D93) is never the permanent
+delete: other projects' `depends-on` entries naming the source's tickets
+are left as they are and resolve to the target. It plans again without a
+lock and refuses a stale token at once, then takes the root lock and both
+projects' locks in name order, plans again (asking the caller for live
+sessions once more) and goes ahead only when that plan's token is the one
+it was given. A symbolic link on either project's path, its `tickets/`,
+`.archive/tickets/` or `workstreams/`, or as a source ticket folder or
+workstream file, is refused before anything is written. It then writes
+the journal `<root>/.flashheart/merge.json` and carries out these steps
+in order, recording each in the journal once done:
+
+1. `renames`: each clashing workstream is renamed inside the source, as
+   a slug rename is (§Workstream): its file, then the source's
+   workstreams and live and archived tickets that name it, then the old
+   file's removal. No target file is rewritten.
+2. `project`: the target's `project.yaml` gains the source's key and
+   former keys in `former_keys`, its repositories in `repos` and its
+   retired ids in `retired`, keeping every other line; so the moved ids
+   resolve to the target from the first ticket moved.
+3. `tickets`: each source ticket folder, live then archived, is renamed
+   into the same place in the target, one at a time, so a ticket is in
+   exactly one project at every moment. Its files (ticket, review,
+   activity, files index and attachments) move with it untouched.
+4. `workstreams`: each source workstream file moves to the target's
+   `workstreams/`.
+5. `preferences`: the source's UI preferences in `config.yaml` move to
+   the target, renamed workstreams included, best effort as a rename's
+   are (§config.yaml): its expanded finished workstreams join the
+   target's, and its filter scope becomes the target's only when the
+   target has none.
+6. `source`: the source folder is removed, refused while it still holds
+   a ticket folder or workstream file. Its key is not retired: the target
+   owns it.
+
+The journal is removed last. It is JSON: `version` (1), `source`,
+`target`, `sourceKey`, `started`, the `formerKeys`, `repos`, `retired`
+and workstream `renames` (old slug to new) from the plan, and `done`, the
+steps finished. Each step can run again with the same result: a rename
+cut short (the new file written, the old one not yet removed) is finished
+by removing the old file and rewriting the references left; a folder or
+file already moved is not in the source any more. A merge cut short
+anywhere is finished by `store.ResumeMerge`, which `serve` runs at
+startup, before the board is read, and every merge runs first; while the
+journal is there a preview refuses with the reason. A journal that cannot
+be read, or that a newer version wrote, stops merges until the person
+removes it. Between the crash and the resume the board reads both
+projects as they are, each ticket in one of them. Steps a later version
+adds (FH-206: the event log, session activity and inboxes) go before
+`source`; a journal that does not list one as done runs it on resume.
+Until then the source's `.flashheart/` folder goes with it.

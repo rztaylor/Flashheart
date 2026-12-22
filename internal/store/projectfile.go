@@ -141,7 +141,7 @@ func addToProjectList(project string, data []byte, field, item string) ([]byte, 
 	if !f.readable(field) {
 		return nil, fmt.Errorf("%s/project.yaml: %w: %s", project, mdfile.ErrBrokenFrontmatter, strings.Join(f.Warnings, "; "))
 	}
-	items := map[string][]string{"repos": f.Repos, "retired": f.Retired}[field]
+	items := map[string][]string{"repos": f.Repos, "retired": f.Retired, "former_keys": f.FormerKeys}[field]
 	if slices.Contains(items, item) {
 		return data, nil
 	}

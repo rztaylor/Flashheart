@@ -160,7 +160,14 @@ watches the root and keeps an in-memory index; the UI is optional.
   live session works in the source or holds a claim on one of its
   tickets, or an id would exist twice. The merge is made only with the
   preview's token, refused once either project has changed what the
-  preview showed (`board-format.md` §Merging projects).
+  preview showed. The merge moves every ticket folder (history, comments,
+  review and files included), renames clashing workstreams with every
+  reference to them, adds the source's keys, repositories and retired ids
+  to the target's `project.yaml`, moves its UI preferences and removes the
+  source folder; other projects' `depends-on` entries stay and resolve. A
+  merge cut short by a crash is finished from its journal by the next
+  merge or when `serve` starts, never leaving a ticket in both projects or
+  in neither (`board-format.md` §Merging projects).
 
 ### 6.2 Storage (`STO`)
 

@@ -2646,3 +2646,37 @@ stop at the first reason and show nothing else); hash every file of both
 projects, as a ticket's permanent delete does for its folder (rejected:
 the target is usually in use); rename shared titles too (rejected: see
 above).
+
+## 2026-12-20 — D93: A project merge is a journalled sequence of steps that can each run again
+
+Decision (FH-205, PRJ-7; board-format §Merging projects): a merge cannot
+be one atomic write (it moves many folders), so `store.MergeProject`
+writes `<root>/.flashheart/merge.json` before changing anything and then
+runs named steps, each safe to repeat, recording each as done.
+
+- **Rename first, in the source.** Clashing workstreams are renamed
+  inside the source with the existing slug-rename code
+  (`renameWorkstream`, `renameWorkstreamReferences`, FH-158), before any
+  ticket moves, so the rewrite can never touch a target ticket that names
+  the target's own workstream of the old slug.
+- **project.yaml before tickets.** The target owns the source's keys
+  before the first ticket arrives, so a moved ticket never shows a key
+  warning, whatever moment a reader catches.
+- **One rename per ticket folder.** `os.Rename` inside the root keeps a
+  ticket in exactly one project at every moment; a resume lists what is
+  still in the source rather than trusting a list, so tickets that arrive
+  in between move too, and a folder the target already has stops the
+  merge.
+- **Resume where it is cheap and certain.** At the start of every merge
+  and when `serve` starts, before the index reads the board. Not on every
+  store open: hooks and MCP calls open the store and must stay fast and
+  quiet (NFR-4), and a resume takes the root lock. A journal that cannot
+  be read stops merges instead of guessing.
+- **Not the permanent delete.** The source folder is removed directly,
+  only once it holds no ticket or workstream; other projects'
+  `depends-on` entries are left, and the source key is not retired.
+
+Options: copy everything then delete the source (rejected: a crash
+leaves tickets in both projects); move the whole project folder and
+rename the target into it (rejected: the target keeps its name, key and
+settings); resume on every store open (rejected: see above).

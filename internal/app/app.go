@@ -76,6 +76,13 @@ func Run(ctx context.Context, options Options) error {
 		files.Close()
 		return err
 	}
+	// A project merge cut short is finished before the board is read
+	// (FH-205); serving goes on if it cannot be.
+	if journal, err := files.ResumeMerge(); err != nil {
+		fmt.Fprintf(stderr, "flashheart: an unfinished project merge could not be finished: %v\n", err)
+	} else if journal != nil && options.Debug {
+		fmt.Fprintf(stderr, "flashheart: finished merging %s into %s, which was cut short\n", journal.Source, journal.Target)
+	}
 	runtime, err := newRuntime(options, files, settings, nil)
 	if err != nil {
 		return err

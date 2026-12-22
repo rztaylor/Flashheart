@@ -29,7 +29,7 @@ func mergeRoot(t *testing.T) string {
 	root := t.TempDir()
 	put := func(name, content string) { write(t, filepath.Join(root, filepath.FromSlash(name)), content) }
 	put("com/project.yaml", "key: COM\nnext_id: 3\nname: Commerce\nrepos:\n  - /src/com\n  - /src/shared\nimage: image.png\n")
-	put("com/image.png", "png")
+	put("com/image.png", "\x89PNG\r\n\x1a\n0000")
 	put("com/tickets/COM-1-checkout/COM-1-checkout.md", mergeTicket("COM-1", "Checkout", "workstream: ui\n"))
 	put("com/.archive/tickets/COM-2-old/COM-2-old.md", mergeTicket("COM-2", "Old", ""))
 	put("com/workstreams/ui.md", mergeWorkstream("ui", "Commerce UI", "tickets: [COM-1]\n"))
@@ -57,7 +57,7 @@ func rootFiles(t *testing.T, root string) map[string]string {
 	t.Helper()
 	files := map[string]string{}
 	err := filepath.WalkDir(root, func(name string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || entry.Name() == "lock" {
+		if err != nil || entry.IsDir() || entry.Name() == "lock" || entry.Type()&fs.ModeSymlink != 0 {
 			return err
 		}
 		data, err := os.ReadFile(name)

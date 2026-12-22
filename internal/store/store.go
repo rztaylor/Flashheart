@@ -54,6 +54,9 @@ type shared struct {
 	// wrote there (WroteLast).
 	writtenMu sync.Mutex
 	written   map[string]string
+	// mergeFault, set by tests, is called at each point of a merge
+	// (merge.go); an error stops the merge there, as a crash would.
+	mergeFault func(point string) error
 }
 
 // New returns a store that opens the root on first use and keeps trying
