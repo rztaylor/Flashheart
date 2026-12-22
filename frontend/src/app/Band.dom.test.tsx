@@ -27,10 +27,12 @@ function renderBand(view: "board" | "ticket") {
       onNeedsYou={vi.fn()}
       settings={
         <SettingsMenu
-          root="/board"
-          info={{ status: "loading" }}
           theme="system"
           onTheme={vi.fn()}
+          hasProjects
+          onMerge={vi.fn()}
+          onArchive={vi.fn()}
+          onAbout={vi.fn()}
         />
       }
     />,

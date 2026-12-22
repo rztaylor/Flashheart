@@ -65,6 +65,8 @@ const paths = {
   beaker:
     "M9 3.5h6M10.25 3.5v6.25L5.2 18.6A1.25 1.25 0 0 0 6.3 20.5h11.4a1.25 1.25 0 0 0 1.1-1.9l-5.05-8.85V3.5M7.6 14.5h8.8",
   swap: "M4 8h14m-3.5-3.5L18 8l-3.5 3.5M20 16H6m3.5-3.5L6 16l3.5 3.5",
+  // info: an i in a circle, About Flashheart (FH-223).
+  info: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 11v5M12 8v.1",
   // Two lines joining into one: merging a project into another (FH-207).
   merge:
     "M5 4v4a4 4 0 0 0 4 4h10M5 20v-4a4 4 0 0 1 4-4M15.5 8.5 19 12l-3.5 3.5",

@@ -181,8 +181,16 @@ export async function viewOption(page, group, option) {
   await page.keyboard.press("Escape");
 }
 
-// settingsMenu opens the band's Settings gear (FH-149) and returns its open
-// panel: the theme choice, the board root and the version line.
+// aboutDialog opens About Flashheart from the Settings menu (FH-223) and
+// returns the dialog: the version, build, agent protocol and board root.
+export async function aboutDialog(page) {
+  const menu = await settingsMenu(page);
+  await menu.getByRole("menuitem", { name: "About Flashheart" }).click();
+  return page.getByRole("dialog", { name: "About Flashheart" });
+}
+
+// settingsMenu opens the band's Settings gear (FH-149, FH-223) and returns
+// its open menu: Theme, merge, archive and About.
 export async function settingsMenu(page) {
   const gear = page.getByRole("banner").getByRole("button", {
     name: "Settings",
@@ -191,6 +199,15 @@ export async function settingsMenu(page) {
     await gear.click();
   }
   return page.locator(`[id="${await gear.getAttribute("aria-controls")}"]`);
+}
+
+// chooseTheme picks a theme in the Settings menu's submenu and closes both.
+export async function chooseTheme(page, name) {
+  const menu = await settingsMenu(page);
+  await menu.getByRole("menuitem", { name: "Theme" }).click();
+  await menu.getByRole("menuitemradio", { name }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
 }
 
 // expectConnected waits for the shell's quiet healthy-connection button.

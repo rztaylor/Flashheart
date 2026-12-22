@@ -214,8 +214,8 @@ update the board files whether or not it is open, so it is there when you
 want to look. Tickets live in `~/reports/Kanban`; pass `--root` or set
 `FLASHHEART_ROOT` to keep them elsewhere.
 
-Two projects that should be one? Use **Merge into…** on a project's
-archive, or `flashheart merge <source> <target>` in a terminal: both show
+Two projects that should be one? Choose **Merge project into…** in the
+menu behind the cog, or `flashheart merge <source> <target>` in a terminal: both show
 what will move first and ask before merging (`--dry-run` only shows it).
 Tickets keep their ids.
 

@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { writeDemoBoard } from "./demo-board.mjs";
 import {
+  aboutDialog,
   expectConnected,
   expectNoAxeViolations,
   launch,
@@ -15,9 +16,9 @@ import {
   waitForManualURL,
 } from "./support.mjs";
 
-// The band's Settings gear (FH-149): the theme choice, the board root and
-// the version line, in the same place on every view and the ticket page,
-// replacing the rail's footer.
+// The band's Settings gear (FH-149) and its menu (FH-223): the theme
+// submenu, merging or archiving a project, and About Flashheart, in the
+// same place on every view and the ticket page.
 test.describe.configure({ mode: "serial" });
 
 let sandbox;
@@ -78,29 +79,36 @@ test("the gear sits between the backend status and Quit on every screen", async 
   }
 });
 
-test("the rail has no footer: theme, root and version are in the menu", async () => {
+test("the rail has no footer: root and version are in About Flashheart", async () => {
   await open(page, "#/p/flashheart/board");
-  await expect(page.getByRole("group", { name: "Theme" })).toHaveCount(0);
   // The sandbox's root ends in /demo (the path may be resolved).
   const rootPath = /\/demo$/;
   await expect(page.getByText(rootPath)).toHaveCount(0);
-  await gear().click();
-  const panel = await menu();
-  await expect(panel.getByRole("group", { name: "Theme" })).toBeVisible();
-  // The root is cut from its start; its tooltip has the whole path.
-  const path = panel.getByText(rootPath);
-  await expect(path).toBeAttached();
-  const whole = await path.textContent();
-  await expect(path.locator("xpath=..")).toHaveAttribute("title", whole);
-  await expect(panel.getByText(/· agent protocol \d+$/)).toBeVisible();
+  const about = await aboutDialog(page);
+  await expect(about.getByText(rootPath)).toBeVisible();
+  for (const term of ["Version", "Build", "Agent protocol", "Board root"])
+    await expect(about.getByRole("term").filter({ hasText: term })).toHaveCount(
+      1,
+    );
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ])
+    for (const theme of ["light", "dark"]) {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await expectNoAxeViolations(page, `about ${width} ${theme}`);
+      await shot(page, `about-${width}-${theme}`, { keepFocus: true });
+    }
   await page.keyboard.press("Escape");
+  await expect(about).toHaveCount(0);
+  await expect(gear()).toBeFocused();
 });
 
-test("a theme chosen in the menu applies at once and survives a reload", async () => {
+test("a theme chosen in the submenu applies at once and survives a reload", async () => {
   await open(page, "#/ticket/FH-36");
-  await gear().click();
-  const theme = (await menu()).getByRole("group", { name: "Theme" });
-  await theme.getByText("Dark", { exact: true }).click();
+  await (await menu()).getByRole("menuitem", { name: "Theme" }).click();
+  await (await menu()).getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   // It stays open to show the change.
   await expect(gear()).toHaveAttribute("aria-expanded", "true");
@@ -108,31 +116,74 @@ test("a theme chosen in the menu applies at once and survives a reload", async (
   await page.reload();
   await expectConnected(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await gear().click();
+  await (await menu()).getByRole("menuitem", { name: "Theme" }).click();
   await expect(
-    (await menu()).getByRole("radio", { name: "Dark" }),
+    (await menu()).getByRole("menuitemradio", { name: "Dark" }),
   ).toBeChecked();
-  await (await menu()).getByText("System", { exact: true }).click();
+  await (await menu()).getByRole("menuitemradio", { name: "System" }).click();
   await expect.poll(config).toContain("theme: system");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 });
 
-test("the menu opens and closes from the keyboard, back on the gear", async () => {
+test("the menu works from the keyboard and returns to the gear", async () => {
   await open(page, "#/p/flashheart/board");
+  const item = (name) => page.getByRole("menuitem", { name });
   await gear().focus();
   await page.keyboard.press("Enter");
-  await expect(gear()).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press("Tab");
+  await expect(item("Theme")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
   await expect(
-    (await menu()).getByRole("radio", { name: "System" }),
+    page.getByRole("menuitemradio", { name: "System" }),
   ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(item("Theme")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(item("Merge project into…")).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(item("About Flashheart")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(gear()).toHaveAttribute("aria-expanded", "false");
   await expect(gear()).toBeFocused();
-  await page.keyboard.press("Space");
-  await expect(gear()).toHaveAttribute("aria-expanded", "true");
+});
+
+test("merge and archive act on the project on screen, or ask which", async () => {
+  const choose = async (name) =>
+    (await menu()).getByRole("menuitem", { name }).click();
+  const dialog = (name) => page.getByRole("dialog", { name });
+  for (const hash of ["#/p/flashheart/overview", "#/ticket/FH-36"]) {
+    await open(page, hash);
+    await choose("Merge project into…");
+    await expect(dialog("Merge Flashheart into…"), hash).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(gear()).toBeFocused();
+    await choose("Archive project…");
+    await expect(dialog("Archive Flashheart?"), hash).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await open(page, "#/all/board");
+  await choose("Merge project into…");
+  const which = dialog("Merge which project?");
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ])
+    for (const theme of ["light", "dark"]) {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await expectNoAxeViolations(page, `which project ${width} ${theme}`);
+      await shot(page, `which-project-${width}-${theme}`, { keepFocus: true });
+    }
+  await which.getByRole("button", { name: "Flashheart" }).click();
+  await expect(dialog("Merge Flashheart into…")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(gear()).toBeFocused();
+  await choose("Archive project…");
+  await dialog("Archive which project?")
+    .getByRole("button", { name: "Flashheart" })
+    .click();
+  await expect(dialog("Archive Flashheart?")).toBeVisible();
+  await page.keyboard.press("Escape");
 });
 
 test("the open menu is accessible in both themes, wide and narrow", async () => {
@@ -156,15 +207,20 @@ test("the open menu is accessible in both themes, wide and narrow", async () => 
       await expect(panel).toBeVisible();
       // Opening the menu leaves the board where it was.
       expect(await scrolled()).toBe(before);
-      // On a phone the menu stays inside the screen.
-      const box = await panel.boundingBox();
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      await panel.getByRole("menuitem", { name: "Theme" }).click();
+      const submenu = panel.getByRole("menu", { name: "Theme" });
+      // On a phone both menus stay inside the screen.
+      for (const part of [panel, submenu]) {
+        const box = await part.boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
       await expectNoAxeViolations(page, `settings ${hash} ${width} ${theme}`);
       const where = hash.startsWith("#/ticket") ? "ticket" : "board";
       await shot(page, `settings-${where}-${width}-${theme}`, {
         keepFocus: true,
       });
+      await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
       expect(await scrolled()).toBe(before);
     }
@@ -180,9 +236,9 @@ test("the menu opens over a ticket panel covering a phone's screen", async () =>
   await expect(
     page.getByRole("complementary", { name: "Ticket FH-36" }),
   ).toBeVisible();
-  await gear().click();
-  const radio = (await menu()).getByText("Dark", { exact: true });
-  // The theme's segment is what a click there reaches, not the panel.
+  await (await menu()).getByRole("menuitem", { name: "Theme" }).click();
+  const radio = (await menu()).getByRole("menuitemradio", { name: "Dark" });
+  // The theme's item is what a click there reaches, not the panel.
   await expect(radio).toBeVisible();
   const box = await radio.boundingBox();
   const hit = await page.evaluate(

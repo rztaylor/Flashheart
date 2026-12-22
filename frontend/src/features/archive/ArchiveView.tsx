@@ -1,15 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { type Archived, fetchArchive } from "../../api/archive";
-import {
-  type ProjectSummary,
-  STATUSES,
-  statusWord,
-  type TicketRef,
-} from "../../api/board";
+import { STATUSES, statusWord, type TicketRef } from "../../api/board";
 import type { AuthenticatedFetch } from "../../api/client";
 import { unarchiveTicket } from "../../api/edit";
-import type { MergePlan } from "../../api/merge";
 import { Aside } from "../../components/Aside";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
@@ -26,9 +20,7 @@ import { messageOf } from "../../model/errors";
 import { absoluteTime, runningTime } from "../../model/time";
 import { useResource } from "../../state/useResource";
 import type { Editing } from "../editing/useEditing";
-import { ArchiveProjectDialog } from "./ArchiveProjectDialog";
 import { DeleteTicketDialog } from "./DeleteTicketDialog";
-import { MergeProjectDialog } from "./MergeProjectDialog";
 
 const statusTitle = (item: Archived) =>
   STATUSES.find((status) => status.id === statusWord(item))?.title ??
@@ -50,8 +42,8 @@ export function ArchiveSkeleton({
 
 // ArchiveView lists a project's archived tickets (EDIT-8), searchable, with
 // Restore (back to the column it left) and Delete permanently, which only
-// archived tickets offer. Archive project… archives the whole project
-// (PRJ-5); Merge into… merges it into another project (FH-207).
+// archived tickets offer. Merging or archiving the whole project is in the
+// band's Settings menu (FH-223).
 export function ArchiveView({
   fetcher,
   project,
@@ -59,9 +51,6 @@ export function ArchiveView({
   editing,
   onOpen,
   onBack,
-  onProjectArchived,
-  projects,
-  onProjectMerged,
 }: {
   fetcher: AuthenticatedFetch;
   project: string;
@@ -69,12 +58,6 @@ export function ArchiveView({
   editing: Editing;
   onOpen(ticket: TicketRef): void;
   onBack(): void;
-  // onProjectArchived follows archiving the whole project (PRJ-5).
-  onProjectArchived(displayName: string): void;
-  // projects are the board's projects, for Merge into…'s target picker.
-  projects: ProjectSummary[];
-  // onProjectMerged follows merging the project into another (FH-207).
-  onProjectMerged(plan: MergePlan): void;
 }) {
   const load = useCallback(
     (signal: AbortSignal) => fetchArchive(fetcher, project, signal),
@@ -83,8 +66,6 @@ export function ArchiveView({
   const archive = useResource(load, project, revision);
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [archivingProject, setArchivingProject] = useState(false);
-  const [mergingProject, setMergingProject] = useState(false);
   const items = archive.status === "ready" ? archive.data.tickets : [];
   const shown = useMemo(() => filterArchived(items, query), [items, query]);
   const { notify } = editing;
@@ -116,19 +97,7 @@ export function ArchiveView({
             onChange={setQuery}
           />
         </div>
-        <Button
-          variant="quiet"
-          className="ml-auto"
-          onClick={() => setMergingProject(true)}
-        >
-          <Icon name="merge" size={14} />
-          Merge into…
-        </Button>
-        <Button variant="quiet" onClick={() => setArchivingProject(true)}>
-          <Icon name="archive" size={14} />
-          Archive project…
-        </Button>
-        <Button variant="quiet" onClick={onBack}>
+        <Button variant="quiet" className="ml-auto" onClick={onBack}>
           <Icon name="board" size={14} />
           Back to the board
         </Button>
@@ -240,29 +209,6 @@ export function ArchiveView({
             ))}
           </Table>
         </div>
-      ) : null}
-      {archivingProject ? (
-        <ArchiveProjectDialog
-          fetcher={fetcher}
-          project={project}
-          onClose={() => setArchivingProject(false)}
-          onArchived={(displayName) => {
-            setArchivingProject(false);
-            onProjectArchived(displayName);
-          }}
-        />
-      ) : null}
-      {mergingProject ? (
-        <MergeProjectDialog
-          fetcher={fetcher}
-          project={project}
-          projects={projects}
-          onClose={() => setMergingProject(false)}
-          onMerged={(plan) => {
-            setMergingProject(false);
-            onProjectMerged(plan);
-          }}
-        />
       ) : null}
       {deleting ? (
         <DeleteTicketDialog

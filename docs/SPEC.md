@@ -179,8 +179,8 @@ watches the root and keeps an in-memory index; the UI is optional.
   merge cut short by a crash is finished from its journal by the next
   merge or when `serve` starts, never leaving a ticket in both projects or
   in neither (`board-format.md` §Merging projects).
-  The person merges from the board (**Merge into…** on a project's
-  archive, FH-207) or the command line (`flashheart merge <source>
+  The person merges from the board (**Merge project into…** in the
+  Settings menu, FH-223, or on its row in All projects' archive, FH-207) or the command line (`flashheart merge <source>
   <target>`, FH-208: the same preview, then a `[y/N]` question; `--dry-run`
   only shows it, `--yes` skips the question, and with no terminal and no
   `--yes` it merges nothing; a refusal goes to stderr with exit 1;
@@ -1003,7 +1003,8 @@ Pop in light and Night Service, in black and neutral charcoal, in dark
   Needs you filter shows, `VIEW-2`) and **All
   projects**; top bar with view switcher (Overview · Workstreams · Table ·
   Board), search, filters, density, virtual-column toggles; quiet backend
-  status, a Settings gear (theme, board root, version) and Quit.
+  status, a Settings gear (theme, merge or archive a project, About with
+  the version and board root) and Quit.
 - **Board**: columns, cards, live badges; card panel slides over from the
   right and keeps the board visible.
 - **Overview**: the pipeline of the board's columns and their counts, then
