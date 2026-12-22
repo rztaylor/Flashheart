@@ -441,6 +441,12 @@
   with `go test`; `TestCrossAgentHandoff` beside it hands a ticket from
   Claude Code to Codex and back, Codex's side replaying
   `testdata/hooks/codex` with its session and working directory swapped.
+  `TestMergedTicketsWorkNormally` there is the whole-system check after a
+  real project merge (FH-209): sessions in the merged project's
+  repository, every id-taking tool on a moved ticket, restoring an
+  archived one, a third project's dependency, numbering and the taken
+  key; `frontend/e2e/merge.spec.mjs` ends with the browser side
+  (a moved and a restored ticket's screenshots open on the target).
 - Setup's question (FH-129) is a table test in `internal/cli`
   (`TestSetupAsksBeforeApplying`) with the harness's fake stdin and
   `terminal` flag: each answer, end of input, no terminal, `--yes`,

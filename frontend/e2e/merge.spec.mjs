@@ -1,4 +1,4 @@
-import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
@@ -18,7 +18,9 @@ import {
 // deleted, a refusal while a session works in the project, a refreshed
 // preview when the board changed, then the merge, which opens the target
 // with the moved tickets. Tests run in order over one sample board with a
-// delta project added.
+// delta project added. After the merge, a moved ticket's screenshot opens
+// on the target's board and an archived delta ticket restores with its own
+// (FH-209).
 test.describe.configure({ mode: "serial" });
 
 let sandbox;
@@ -26,11 +28,11 @@ let server;
 let context;
 let page;
 
-const ticket = (id, title, workstream = "") =>
+const ticket = (id, title, workstream = "", status = "backlog") =>
   [
     "---",
     `id: ${id}`,
-    "status: backlog",
+    `status: ${status}`,
     "type: feature",
     "project: delta",
     "created: 2026-10-04",
@@ -50,12 +52,40 @@ const ticket = (id, title, workstream = "") =>
     "",
   ].join("\n");
 
-async function writeTicket(id, slug, title, workstream) {
-  const folder = join(sandbox.root, "delta", "tickets", `${id}-${slug}`);
+async function writeTicket(
+  id,
+  slug,
+  title,
+  workstream,
+  { archived = false, status } = {},
+) {
+  const folder = join(
+    sandbox.root,
+    "delta",
+    ...(archived ? [".archive"] : []),
+    "tickets",
+    `${id}-${slug}`,
+  );
   await mkdir(folder, { recursive: true });
   await writeFile(
     join(folder, `${id}-${slug}.md`),
-    ticket(id, title, workstream),
+    ticket(id, title, workstream, status),
+  );
+  return folder;
+}
+
+// attachScreenshot gives a ticket folder the sample board's screenshot,
+// captioned caption.
+async function attachScreenshot(folder, caption) {
+  const file = "20261003T1000-board-desktop.png";
+  await mkdir(join(folder, "files"), { recursive: true });
+  await copyFile(
+    join(sandbox.root, "alpha", "tickets", "AL-2-board-columns", "files", file),
+    join(folder, "files", file),
+  );
+  await writeFile(
+    join(folder, "files", "index.yaml"),
+    `- file: ${file}\n  caption: ${caption}\n  kind: screenshot\n  run: claude:3f2a9c1e-0000-0000-0000-000000000000\n  added: 2026-10-03T10:00:00Z\n  sha256: placeholder\n`,
   );
 }
 
@@ -88,8 +118,18 @@ test.beforeAll(async ({ browser }) => {
     join(delta, "project.yaml"),
     "name: Delta\nkey: DE\nnext_id: 3\nrepos:\n  - /Users/example/src/delta\n",
   );
-  await writeTicket("DE-1", "start", "Start the delta board", "board-ui");
+  await attachScreenshot(
+    await writeTicket("DE-1", "start", "Start the delta board", "board-ui"),
+    "Delta board started",
+  );
   await writeTicket("DE-2", "columns", "Delta columns");
+  await attachScreenshot(
+    await writeTicket("DE-4", "old-export", "Old delta export", "", {
+      archived: true,
+      status: "review",
+    }),
+    "Old delta export dialog",
+  );
   await writeFile(
     join(delta, "workstreams", "board-ui.md"),
     "---\nslug: board-ui\nstatus: active\npriority: low\ncreated: 2026-10-02\ntickets:\n  - DE-1\ndepends-on-workstreams: []\ntags: []\n---\n\n# Board UI\n\n## Goal\n\nDelta's board.\n",
@@ -159,7 +199,9 @@ test("a live session in the project refuses the merge, with no merge button", as
 test("the preview shows what moves and the files that will be deleted", async () => {
   await page.getByRole("button", { name: "Merge into…" }).click();
   await picker().selectOption("alpha");
-  await expect(dialog()).toContainText("moves 2 tickets and 1 workstream");
+  await expect(dialog()).toContainText(
+    "moves 2 tickets and 1 archived ticket and 1 workstream",
+  );
   await expect(dialog()).toContainText("AL, DE");
   await expect(dialog()).toContainText("de-board-ui");
   await expect(dialog()).toContainText("/Users/example/src/delta");
@@ -199,4 +241,37 @@ test("merging opens the target, where the moved tickets render and open", async 
     page.getByRole("heading", { name: "Start the delta board" }),
   ).toBeVisible();
   await expect(page.getByRole("main")).toContainText("DE-1");
+});
+
+// openScreenshot opens a ticket's panel on alpha's board and its
+// screenshot in the lightbox, which shows the image.
+async function openScreenshot(id, caption) {
+  await open(page, `#/p/alpha/board?t=${id}`);
+  const panel = page.getByRole("complementary", { name: `Ticket ${id}` });
+  await panel.getByRole("tab", { name: "Attachments 1" }).click();
+  await panel.getByRole("button", { name: `Open ${caption}` }).click();
+  const lightbox = page.getByRole("dialog", { name: caption });
+  const image = lightbox.getByRole("img");
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((element) => element.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toHaveCount(0);
+}
+
+test("a moved ticket's screenshot opens on the target's board", async () => {
+  await openScreenshot("DE-1", "Delta board started");
+});
+
+test("an archived ticket of the merged project restores with its screenshot", async () => {
+  await open(page, "#/p/alpha/archive");
+  const rows = page.getByRole("table", { name: "Archived tickets" });
+  await rows.getByRole("button", { name: "Restore DE-4" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Restored DE-4 to Ready to review." }),
+  ).toBeVisible();
+  await openScreenshot("DE-4", "Old delta export dialog");
 });
