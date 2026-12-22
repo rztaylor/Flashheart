@@ -671,7 +671,7 @@ former_keys: [FHX]        # keys the project used to have; it owns their ids, ne
 next_id: 43               # next ticket number (KEY-2)
 retired: [FH-7]           # permanently deleted ids, never reused (EDIT-8); absent until a delete
 name: Flashheart          # display name; defaults to the directory name
-repos:                    # main-checkout paths seen by hooks (PRJ-3)
+repos:                    # main-checkout paths seen by hooks or added by a merge (PRJ-3, PRJ-7)
   - /Users/robert/src/flashheart
 settings:                 # per-project overrides of global config
   enforce_handoff: false
@@ -689,6 +689,15 @@ valid key, repeats an earlier one or is the project's own key is ignored
 the same way. A list may be written as a single
 value. A list that cannot be read is never replaced: adopting a repository
 or retiring an id is refused until it is repaired.
+
+A repository belongs to the project named after it (or its collision
+name) that lists it in `repos`; when neither does, to any other live
+project that lists it, then any archived one (`store.ProjectFor`,
+FH-210). Paths compare after lexical cleaning, so a trailing slash in a
+hand-edited list still matches. This is how a merged project's
+repositories reach the target. Copying linked files (`SEC-6`) uses the
+names only (`store.NamedProject`), since a synced `repos` list can name
+any path.
 
 ### The project image
 
@@ -862,7 +871,8 @@ in order, recording each in the journal once done:
 2. `project`: the target's `project.yaml` gains the source's key and
    former keys in `former_keys`, its repositories in `repos` and its
    retired ids in `retired`, keeping every other line; so the moved ids
-   resolve to the target from the first ticket moved.
+   resolve to the target from the first ticket moved, and agents in the
+   source's repositories record in the target (§project.yaml).
 3. `tickets`: each source ticket folder, live then archived, is renamed
    into the same place in the target, one at a time, so a ticket is in
    exactly one project at every moment. Its files (ticket, review,

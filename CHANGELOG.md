@@ -39,6 +39,12 @@ All notable changes to this project are documented here. The project follows
 
 ### Fixed
 
+- **Agents in a merged project's repository record work in the project
+  it joined.** After a merge, the next session in the merged project's
+  repository used to start a new, empty project with the old name; its
+  activity, claims and new tickets now go to the project it was merged
+  into. Any repository listed in a project's settings is found the same
+  way (FH-210).
 - **Workstream tracks no longer look joined where they only cross.**
   Tracks to different tickets used to share one line between columns, so
   a ticket could look as if it waited for everything beside its real

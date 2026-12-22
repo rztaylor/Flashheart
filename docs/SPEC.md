@@ -126,6 +126,10 @@ watches the root and keeps an in-memory index; the UI is optional.
   project warning and the key shows. When a second, different repository
   path would map to an existing name, the new one becomes
   `<name>-<first 6 hex of sha256(path)>` and both are shown with their paths.
+  A repository that neither name records but another project's `repos`
+  lists belongs to that project, so a merged project's repositories map
+  to the project they joined (`PRJ-7`, FH-210); copying linked files still
+  trusts only the names (`SEC-6`).
 - `PRJ-4` Agent activity outside any git repository belongs to no project
   and is not recorded: hooks write nothing and print nothing, MCP read tools
   report that there is no current project, and MCP tools that need the
@@ -164,7 +168,9 @@ watches the root and keeps an in-memory index; the UI is optional.
   review and files included), renames clashing workstreams with every
   reference to them, adds the source's keys, repositories and retired ids
   to the target's `project.yaml`, moves its UI preferences and removes the
-  source folder; other projects' `depends-on` entries stay and resolve. A
+  source folder; other projects' `depends-on` entries stay and resolve.
+  Agents in the source's repositories then record in the target (`PRJ-3`).
+  A
   merge cut short by a crash is finished from its journal by the next
   merge or when `serve` starts, never leaving a ticket in both projects or
   in neither (`board-format.md` §Merging projects).

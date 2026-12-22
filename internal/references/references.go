@@ -168,7 +168,7 @@ func (c *Copier) permitted(project board.Project, link string) (string, error) {
 	if info.Repo == "" || err != nil || !slices.Contains(project.Repos, info.Repo) || inGitDir(relative) {
 		return "", errNotInRepository
 	}
-	if name, err := c.files.FindProject(info.Project, info.Repo); err != nil || name != project.Name {
+	if name, err := c.files.NamedProject(info.Project, info.Repo); err != nil || name != project.Name {
 		return "", errNotInRepository
 	}
 	if ignored(info.Worktree, real) {
