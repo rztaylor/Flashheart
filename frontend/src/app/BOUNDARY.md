@@ -13,7 +13,7 @@ guard.
 `Shell` is composition only; each concern has one owner beside it:
 `Band`, `useBoardData`, `useScopeMemory` over pure `scopeMemory`,
 `useTicketPanel`, `ViewOutlet` (the routed view's body), `route`,
-`PageHeader` and `SettingsMenu`.
+`PageHeader`, `SettingsMenu` and `AboutDialog`.
 
 Does not own the Singleserve session (`lifecycle/`), request contracts
 (`api/`), shared primitives (`components/`), loading state (`state/`) or

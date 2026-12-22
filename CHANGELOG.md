@@ -36,8 +36,8 @@ All notable changes to this project are documented here. The project follows
   answers and comments an agent session had not picked up yet reach it
   with its next prompt from the project it joined. The merge itself is
   recorded in the project's history (FH-206).
-- **Merge a project into another from the board.** *Merge into…* on a
-  project's archive, or on its row in All projects' archive, asks which
+- **Merge a project into another from the board.** *Merge project into…*
+  in the menu behind the cog, or its row in All projects' archive, asks which
   project to merge it into, shows the preview or why the merge cannot be
   made, and merges on confirm, then opens the project it joined. If the
   board changed after the preview, the dialog shows the new preview
@@ -55,6 +55,11 @@ All notable changes to this project are documented here. The project follows
 
 ### Changed
 
+- **The cog opens a menu.** It has Theme (System, Light, Dark), *Merge
+  project into…*, *Archive project…* and *About Flashheart*, which shows
+  the version, build, agent protocol and board root. Merge and archive act
+  on the project you are viewing, or ask which on All projects. *Archive
+  project…* is no longer in a project's Archive view (FH-223).
 - **Building Flashheart now needs Go 1.27.4 or later.** The release
   binaries are built with it too.
 

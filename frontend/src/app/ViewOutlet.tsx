@@ -123,11 +123,6 @@ function ViewBody(props: BodyProps) {
             editing={editing}
             onOpen={onOpen}
             onBack={toBoard}
-            onProjectArchived={(displayName) =>
-              props.onProjectArchived(current.name, displayName)
-            }
-            projects={summaries}
-            onProjectMerged={props.onProjectMerged}
           />
         );
       if (ready && route.scope.kind === "all")

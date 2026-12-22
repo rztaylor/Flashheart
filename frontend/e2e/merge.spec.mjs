@@ -14,14 +14,15 @@ import {
   launch,
   makeSandbox,
   open,
+  settingsMenu,
   shot,
   stopIfRunning,
   waitForManualURL,
 } from "./support.mjs";
 
-// Merging a project into another from the board (FH-207): Merge into… on a
-// project's archive, the target picker, the store's preview with the files
-// kept, a refusal while a session works in the project, a refreshed
+// Merging a project into another from the board (FH-207): from the
+// Settings menu (FH-223) or a project's row in the archive, the target
+// picker, the store's preview with the files kept, a refusal while a session works in the project, a refreshed
 // preview when the board changed, then the merge, which opens the target
 // with the moved tickets. Tests run in order over one sample board with a
 // delta project added. After the merge, a moved ticket's screenshot opens
@@ -166,6 +167,13 @@ test.afterAll(async () => {
 
 const dialog = () => page.getByRole("dialog", { name: "Merge Delta into…" });
 const picker = () => dialog().getByRole("combobox", { name: "Merge into" });
+// openMerge chooses Merge project into… in the Settings menu (FH-223).
+async function openMerge(hash) {
+  if (hash) await open(page, hash);
+  await (await settingsMenu(page))
+    .getByRole("menuitem", { name: "Merge project into…" })
+    .click();
+}
 const mergeButton = () =>
   dialog().getByRole("button", { name: "Merge into Alpha" });
 
@@ -195,8 +203,7 @@ test("the projects archive offers Merge into… for each live project", async ()
 
 test("a live session in the project refuses the merge, with no merge button", async () => {
   await logRun("run.start");
-  await open(page, "#/p/delta/archive");
-  await page.getByRole("button", { name: "Merge into…" }).click();
+  await openMerge("#/p/delta/board");
   await expect(picker()).toBeFocused();
   const options = await picker().getByRole("option").allTextContents();
   expect(options).toEqual(["Choose a project…", "Alpha (AL)", "beta (BE)"]);
@@ -210,7 +217,7 @@ test("a live session in the project refuses the merge, with no merge button", as
 });
 
 test("the preview shows what moves and the files kept", async () => {
-  await page.getByRole("button", { name: "Merge into…" }).click();
+  await openMerge();
   await picker().selectOption("alpha");
   await expect(dialog()).toContainText(
     "moves 2 tickets and 1 archived ticket and 1 workstream",
