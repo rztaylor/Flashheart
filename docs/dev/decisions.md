@@ -2469,7 +2469,285 @@ shortened, saying the same, and two clauses that repeat what a tool or
 the board shows were dropped (that moving to review warns without
 evidence, and that the board links a ticket's pull request).
 
-## 2026-10-22 — D89: The skill is a short guide with reference pages, installed for both agents
+## 2026-10-22 — D88: Boards stay compatible before v1.0.0
+
+Decision (FH-188; supersedes "no compatibility promise before v1.0.0" in
+release facts, D55 and D86): every release reads the boards earlier
+releases wrote, without a manual step. Flashheart's own board, and the
+boards of everyone building with it, are the record of their work; a
+release that strands them is not one we would ship, so the policy now
+says what practice already is.
+
+- **Board format.** A change to the files keeps old boards readable, or
+  the new release converts them itself on first start. It is a release
+  blocker otherwise (`docs/dev/ops/release-governance.md`).
+- **Agent protocol.** Unchanged (agent-protocol §14): additive changes
+  keep `PROTOCOL_VERSION`; anything else bumps it and the release notes
+  say to re-run `setup`.
+- **Not a 1.0 promise.** Commands, flags, the HTTP API and the UI can
+  still change between minor versions; SemVer's v1.0.0 is kept for when
+  those settle too.
+
+Options considered: keep "no compatibility promise" until v1.0.0 (honest
+about the code, but contradicts how the project is run and discourages
+the people it is for); promise full SemVer stability now (more than the
+CLI and API are ready for).
+
+## 2026-10-22 — D89: A ticket's history keeps the questions agents asked about it, and serve records what became of them
+
+Decision (FH-190; amends D47 and STO-8's "never the ticket's text"): an
+agent's question about a ticket, and what became of it, are history
+entries in the ticket's `activity.md` (board-format §Activity), so a
+decision a person made outlasts the run window and the event log.
+
+- **Text in history, on purpose.** Other history names what changed and
+  never copies the ticket's text; a question keeps its text, options and
+  board answer, because the decision is what a later reader needs. The
+  text sits on two-space-indented `key: value` lines after its bullet, so
+  it cannot start a heading, an entry or a fence (FH-4), and it is
+  bounded as the event log bounds it (1,000, 10 × 200, 1,000 characters)
+  and scrubbed (SEC-3). The `## Notes` bullet a board answer writes
+  stays, for agents reading the ticket.
+- **Who writes what.** `ask_human` writes `asked` (as the run); the
+  board's answer writes `answered` in the same locked write as its note
+  (as the person). The other outcomes, `answered-in-session` and
+  `session-ended`, are not ticket writes: they are what the run fold
+  concludes. Serve records them (`internal/questionhistory`) after each
+  snapshot, as the asking run, dated when they happened, and fills in an
+  `asked` or `answered` a failed write or an older binary left out. Every
+  change is written at most once per question (`store.RecordQuestion`
+  checks the file under the project lock), so serve, a second serve and
+  the writers above never duplicate one.
+- **Hooks stay as they were.** The prompt hook still reads no log and
+  checks one file (HOOK-1): recording an in-chat answer there would need
+  the session's questions on every user prompt.
+
+Options: record outcomes in the prompt and session-end hooks (rejected:
+a log read per user prompt, or the question list kept in hook state that
+the MCP server would then have to write); a new entry kind `question`
+(rejected: the History filter and its readers already take history, and
+an older binary skips the unknown bullets); write only `asked` and
+`answered` and show the rest from the run window (rejected: an answer in
+the chat, the common case, would leave nothing once the run is gone).
+
+Not covered: an outcome that leaves the run window before serve next
+runs is not recorded; the board then says no answer was recorded.
+
+## 2026-12-07 — D90: Workstream tracks touch only at shared stations; crossings are bridges
+
+Decision (FH-200; refines D26's railway graph, ui-layout §4): on a
+workstream's graph, two tracks may run together or meet only where they
+leave the same station or lead into the same one. Everywhere else one
+track passing across another is drawn as a bridge, the track beneath cut
+either side of it.
+
+- **Why.** Every track that turned in a gap bent at its middle, so tracks
+  to different tickets shared one vertical line and a track passing
+  across another looked like a junction: Patchwork's Community Publish
+  line read as if PAT-90 needed every ticket in the first column when it
+  needs only PAT-88.
+- **How.** `graph.ts` still places stations and picks each link's route;
+  it now also reserves the rows a route runs along, so unrelated detours
+  take different rows. `tracks.ts` gives each turn its own lane in the
+  gap (the gap widens by 20 px a lane), orders lanes greedily so a track
+  leaves a row before an unrelated one arrives and as few cross as
+  possible, makes one of two tracks that swap rows step across at half
+  height, and finds the bridges. Over the 50 workstreams of a real board
+  no unrelated tracks meet and routing takes under a millisecond a line.
+
+- **Fewer, quieter lines** (the user's review). A link that a longer
+  chain already implies is not drawn (transitive reduction in
+  `graph.ts`; depends-on and placement are unchanged). Track is never
+  dashed: dotted track was hard to look at and could be mistaken for a
+  cut one. Track into a held station is drawn like any track ahead, and
+  the station itself shows the no-entry sign, the board's one symbol for
+  blocked (FH-148), instead of a dashed ring.
+- **Shared trunks** (FH-201, the user's review). A lane each made a
+  ticket that feeds a stack of tickets (or a stack that feeds one) a
+  ladder of parallel lines saying nothing more than one would. Tracks
+  that leave the same station on the same row now share one vertical
+  trunk in the gap and branch off it at each row; tracks that enter the
+  same station on the same row merge onto one trunk. The ordering rule
+  is checked track by track, so two trunks that share a far station do
+  not excuse an unrelated meeting. Only a single track can become a
+  dogleg; a gap that would need a trunk to step across is planned again
+  with a lane per track. Over 2,000 random lines no unrelated tracks
+  meet (two did before) and gaps are a little narrower.
+
+Options: colour or offset each track (rejected: the line colour is the
+workstream's, and offset parallel lines still meet at bends); highlight a
+station's tracks on hover only (rejected as the fix: the picture must
+read without pointing, though it may come later); an exhaustive search
+for the fewest crossings (rejected: tens of milliseconds on a 25-ticket
+line, and it had to give up past seven lanes in a gap).
+
+## 2026-12-20 — D91: A project owns ids under its former keys
+
+Decision (FH-203; extends KEY-5, board-format §Ticket ids): `project.yaml`
+may list `former_keys`, keys the project used to have. The project owns
+ids under them as fully as under its key, and a former key is reserved
+like a key. This is the foundation for merging one project into another
+(workstream merge-one-project-into-another): the merged project's
+tickets keep their ids instead of being renamed.
+
+- **One test of ownership.** `board.Project.HasKey` and `HasKeyOf` (key or
+  any former key) replace every comparison of an id's prefix with
+  `Project.Key`: the key-mismatch warning, the MCP server's ticket lookup,
+  its `project` argument and ticket-to-project mapping, and the board's
+  unarchive. Lookups that already go by id alone (the index, the board's
+  ticket routes) need nothing.
+- **Numbering stays on the current key.** `next_id` and the highest-number
+  scan read only ids under `key`, so a merged project's old numbers never
+  move the target's counter, and new tickets never take a former key.
+- **Former keys stay taken.** Key choice treats a live or archived
+  project's former keys as owned, deleting an archived project retires its
+  former keys with its key, and `CheckKeys` warns on both projects when a
+  key or former key is listed twice across the root.
+- **Agents.** Accepting more ids is additive: no tool, field or skill text
+  changes shape, so `PROTOCOL_VERSION` stays 2 (agent-protocol §14).
+
+Options: rename merged tickets to the target's key (rejected: ids are how
+tickets are named everywhere, KEY-3, and are never renumbered, KEY-2);
+an alias table at the root (rejected: the project that owns the ids is
+the natural place, and an archived or restored project carries its keys
+with it); a key per ticket folder (rejected: more state for the same
+answer).
+
+## 2026-12-20 — D92: A project merge is previewed by the store, with a token scoped to what it moves
+
+Decision (FH-204, PRJ-7; board-format §Merging projects): merging one
+project into another starts from `store.PlanProjectMerge`, a preview the
+board's API (FH-207) and the command line (FH-208) both render, so they
+cannot disagree about what a merge does.
+
+- **Refusals are data.** Everything but an invalid name comes back as a
+  `MergeRefusal` (a typed reason and a message) inside the plan, with the
+  rest of the plan filled where it can be, so a caller shows what the
+  merge would do and why it cannot yet. A refused plan has no token.
+- **Live sessions come from the caller.** `events` imports `store`, so the
+  store cannot fold the event log; the caller passes a `LiveSessions`
+  function returning sessions that are not ended (their home project and
+  live claim). The merge calls it again under its locks.
+- **The token covers what the merge depends on, not everything.** All of
+  the source's files except its `.flashheart/` folder, and the target's
+  `project.yaml`, ticket folder names and workstream files. Hashing the
+  target's tickets or either event log would make every preview stale
+  while agents work in the target, and none of that changes what moves.
+  Attachments count by size and modification time, not content, so a
+  preview of a project with large files stays quick.
+- **Clashing workstreams take the source key's prefix**, `<key>-<slug>`,
+  then `-2`, `-3` and so on, skipping numbers ending in `0`, within the
+  100-character slug rule. Shared titles are a warning, not a rename:
+  titles are the person's words, and two workstreams that already share
+  a title load and edit as they are (D76).
+
+Options: refuse with an error per reason (rejected: the preview would
+stop at the first reason and show nothing else); hash every file of both
+projects, as a ticket's permanent delete does for its folder (rejected:
+the target is usually in use); rename shared titles too (rejected: see
+above).
+
+## 2026-12-20 — D93: A project merge is a journalled sequence of steps that can each run again
+
+Decision (FH-205, PRJ-7; board-format §Merging projects): a merge cannot
+be one atomic write (it moves many folders), so `store.MergeProject`
+writes `<root>/.flashheart/merge.json` before changing anything and then
+runs named steps, each safe to repeat, recording each as done.
+
+- **Rename first, in the source.** Clashing workstreams are renamed
+  inside the source with the existing slug-rename code
+  (`renameWorkstream`, `renameWorkstreamReferences`, FH-158), before any
+  ticket moves, so the rewrite can never touch a target ticket that names
+  the target's own workstream of the old slug.
+- **project.yaml before tickets.** The target owns the source's keys
+  before the first ticket arrives, so a moved ticket never shows a key
+  warning, whatever moment a reader catches.
+- **One rename per ticket folder.** `os.Rename` inside the root keeps a
+  ticket in exactly one project at every moment; a resume lists what is
+  still in the source rather than trusting a list, so tickets that arrive
+  in between move too, and a folder the target already has stops the
+  merge.
+- **Resume where it is cheap and certain.** At the start of every merge
+  and when `serve` starts, before the index reads the board. Not on every
+  store open: hooks and MCP calls open the store and must stay fast and
+  quiet (NFR-4), and a resume takes the root lock. A journal that cannot
+  be read stops merges instead of guessing.
+- **Not the permanent delete.** The source folder is removed directly,
+  only once it holds no ticket or workstream; other projects'
+  `depends-on` entries are left, and the source key is not retired.
+
+Options: copy everything then delete the source (rejected: a crash
+leaves tickets in both projects); move the whole project folder and
+rename the target into it (rejected: the target keeps its name, key and
+settings); resume on every store open (rejected: see above).
+
+## 2026-12-20 — D94: A merge carries the history through formats its owners combine
+
+Decision (FH-206, PRJ-7; board-format §Merging projects): the merge's
+journal gains four steps before `source`, `events`, `activity`,
+`inboxes` and `record`, so a project's event log, its sessions' activity
+state and their undelivered answers and comments are not deleted with
+its folder.
+
+- **Store moves files; their owners combine them.** Store runs the steps
+  under the locks and journal, writing each target file whole and
+  atomically before removing the source's, but does not read event,
+  inbox or activity formats. `store.MergeHistory` combines them:
+  `events.History` for the event log, inboxes and the `project.merged`
+  record, with `hooks.CombineActivity` for activity state. Callers pass
+  it to `MergeProject` and `ResumeMerge`, so a merge cannot run without
+  it; a nil one is refused before anything is written.
+- **Idempotent by content.** Combining a result with the same source
+  changes nothing: a source line the target already holds is left out
+  (as many times as it holds it), activity keeps the later state per run,
+  and `record` writes its event once, at the journal's start time. A step
+  cut short between writing the target and removing the source therefore
+  carries nothing twice, and lines a hook appended to the source before
+  the resume are carried too. Two identical lines in both projects'
+  logs before the merge would be kept once; envelopes carry the run and
+  a millisecond time, so this is not expected.
+- **The source's events become the target's.** Events and inbox entries
+  naming the source as their project (and a claim's `home`) are renamed,
+  so runs, open questions and comment delivery resolve in the target.
+  Other projects' logs and inboxes naming the source are left; see the
+  follow-up in the workstream.
+- **Concurrent writers.** Every writer of these files holds the project
+  lock, as the merge holds both, and a writer that waited for the
+  source's lock finds it gone and writes nothing. The index's run
+  tracker reads files from offsets, so it reads every log again when a
+  project disappears.
+
+Options: store parsing the envelope itself (rejected: the formats belong
+to events and hooks); keeping the source's log as a separate file in the
+target (rejected: readers would need to know about it, and the day files
+would not be in time order); recording per-file progress in the journal
+(rejected: the write and the journal update cannot be one atomic step,
+so content-based de-duplication is needed anyway).
+
+## 2026-12-21 — D95: A merge keeps the person's own files
+
+Decision (FH-222, PRJ-7; board-format §Merging projects): a merge no
+longer deletes the entries of the source folder it does not know. A
+journalled `files` step before `source` gives the target the source's
+badge image when it has none, and moves the rest to
+`<root>/.flashheart/merged/<source>/`. The preview lists them and names
+the folder.
+
+- **Outside every project.** A board folder ignores unknown files, but the
+  root's `.flashheart/` is never read as a project, cannot clash with the
+  target's own files, and keeps one place to look.
+- **A new folder per merge.** A later project of the same name gets
+  `<source>-2`, so nothing is overwritten. The journal records the folder
+  before anything moves, so a resumed merge uses the same one.
+- **Read again at the step**, not taken from the plan, so a file added
+  after the preview is kept as well.
+- `.DS_Store` is the Finder's, made again at will, and is not kept.
+
+Options: moving the files into the target's folder (rejected: names can
+clash, and a second merge would mix them); refusing a merge while there
+are such files (rejected: every project with a badge would be refused).
+
+## 2026-10-22 — D96: The skill is a short guide with reference pages, installed for both agents
 
 The protocol skill was one file covering every moment of a session, held
 to 8 KiB by a test since the first rendered skill (2026-10-06), a budget

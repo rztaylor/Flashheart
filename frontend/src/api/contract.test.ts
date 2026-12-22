@@ -31,6 +31,7 @@ import {
 } from "./edit";
 import { isUploaded } from "./files";
 import { isServerInfo } from "./info";
+import { isMergePlan } from "./merge";
 import { isPreferences } from "./preferences";
 import { isRunResponse, isRuns } from "./runs";
 
@@ -106,13 +107,19 @@ const commentOptional = ["sentTo", "sentToShort", "warnings"];
 
 const contract: Record<string, { guard: Guard; optional?: string[] }> = {
   info: { guard: isServerInfo },
-  projects: { guard: isProjects, optional: ["projects[].image"] },
+  projects: {
+    guard: isProjects,
+    optional: ["projects[].image", "projects[].formerKeys"],
+  },
   "projects-with-image": {
     guard: isProjects,
-    optional: ["projects[].image"],
+    optional: ["projects[].image", "projects[].formerKeys"],
   },
-  board: { guard: isBoard, optional: cardOptional },
-  "all-board": { guard: isAllBoard, optional: cardOptional },
+  board: { guard: isBoard, optional: [...cardOptional, "project.formerKeys"] },
+  "all-board": {
+    guard: isAllBoard,
+    optional: [...cardOptional, "projects[].formerKeys"],
+  },
   runs: { guard: isRuns, optional: runOptional },
   run: { guard: isRunResponse, optional: runOptional },
   changes: { guard: isChanges },
@@ -151,7 +158,12 @@ const contract: Record<string, { guard: Guard; optional?: string[] }> = {
   answered: { guard: isSaved },
   ticket: {
     guard: isTicketResponse,
-    optional: [...cardOptional, ...runOptional],
+    // Only a question's history carries it (FH-190).
+    optional: [
+      ...cardOptional,
+      ...runOptional,
+      "ticket.history[].changes[].question",
+    ],
   },
   "ticket-edited": {
     guard: isTicketResponse,
@@ -173,6 +185,10 @@ const contract: Record<string, { guard: Guard; optional?: string[] }> = {
   "project-delete-plan": { guard: isProjectDeletePlan },
   "project-restored": { guard: isSaved },
   "project-deleted": { guard: isSaved },
+  "merge-preview": { guard: isMergePlan },
+  "merge-preview-refused": { guard: isMergePlan },
+  "project-merged": { guard: isSaved },
+  "error-merge-refused": { guard: isErrorBody },
   "error-not-found": { guard: isErrorBody },
   "error-conflict": { guard: isConflictBody },
   "error-confirm-blocked": { guard: isBlockedBody },

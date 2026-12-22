@@ -9,7 +9,7 @@
 // to claim a ticket (ClaimReminder, HOOK-8, D50), and the
 // protocol text (§12): the MCP server's instructions, the skill setup
 // installs for every agent (SkillFiles: SKILL.md, a short guide, and the
-// reference pages it names, embedded from skill/, D89) and the short
+// reference pages it names, embedded from skill/, D96) and the short
 // section setup puts in the global CLAUDE.md and AGENTS.md (AlwaysRead),
 // and the shell commands given to agents
 // and agent configuration (the `flashheart await` command, §7.5, and shell

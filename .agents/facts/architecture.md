@@ -99,10 +99,15 @@ Intended layout (packages are created when they get real content):
   events and a clock, and why a run needs you (`Reason`, D39), which the
   API sends typed and the frontend only words; it reads `events`' envelope
   types and no files.
+- `internal/livesessions`: the live sessions a project merge asks about
+  (`livesessions.For`, `store.LiveSessions`, FH-207): every live
+  project's log over the run window folded in time order, each run not
+  Ended with its home project and its claim within the lease. Serve's
+  merge endpoints and the command line build it the same way.
 - `internal/protocol`: `PROTOCOL_VERSION`, recovery note and protocol text
   rendering shared by hooks, MCP and setup. The skill is markdown embedded
   from `internal/protocol/skill/`: a short guide (`SKILL.md`) and reference
-  pages, each with a size budget in `protocol_test.go` (D89).
+  pages, each with a size budget in `protocol_test.go` (D96).
 - `internal/logfile`: also owns `hook-errors.log` (HOOK-1).
 - `internal/hooks`: agent-neutral hook handling and outputs, including
   throttling tool results into activity records (agent-protocol §3);
@@ -140,6 +145,10 @@ Intended layout (packages are created when they get real content):
   tools. Copies only from the project's repository, not git-ignored
   (SEC-6); the one place serve runs a git subprocess (`check-ignore`).
   Hooks run git only through `gitchange`.
+- `internal/questionhistory`: serve's recording of what became of
+  agents' questions about tickets in their history (FH-190, D89): after
+  each snapshot, once per question and outcome, through
+  `store.RecordQuestion`.
 - `internal/index`: in-memory, revisioned index of the root for `serve`;
   fsnotify watching. Board and runs are fingerprinted apart: event appends
   refold runs over the board already read (no `ReadBoard`), and while
@@ -174,7 +183,7 @@ Intended layout (packages are created when they get real content):
 
 Dependency direction: `cmd/flashheart` → (`cli` | `app`); `cli` → (`background` |
 `mcpserver` | `hooks` | `setup` | `await`); `app` and the mode packages →
-(`index` (`app` only), `runs`, `protocol`, `gitchange`) → (`store`, `events`) → (`board`, `mdfile`,
+(`index` (`app` only), `livesessions`, `runs`, `protocol`, `gitchange`) → (`store`, `events`) → (`board`, `mdfile`,
 `gitinfo`, `scrub`, `config`, `imagefit`). Pure packages (`board`, `mdfile`, `scrub`, `imagefit`)
 import no I/O packages; `runs` imports only `events`' types. Nothing below `app` imports HTTP or
 Singleserve.

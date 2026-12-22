@@ -267,6 +267,8 @@ export function Select({
   id?: string;
   "aria-describedby"?: string;
   "aria-label"?: string;
+  // autoFocus has a dialog open with focus here (components/Dialog).
+  autoFocus?: boolean;
 }) {
   return (
     <span className="relative flex items-center">
@@ -280,6 +282,7 @@ export function Select({
       ) : null}
       <select
         {...props}
+        data-autofocus={props.autoFocus ? "" : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={`h-8 appearance-none pr-8 ${formControl} ${leading ? "pl-8" : ""}`}

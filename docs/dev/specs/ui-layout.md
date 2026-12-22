@@ -31,8 +31,10 @@ One shell for Overview, Workstreams, Table and Board, in both themes.
 **Band** (3.5rem tall, left to right): the bolt and the *Flashheart*
 wordmark in sentence case; the view tabs Overview, Workstreams, Table, Board,
 each an icon and a label, the current one marked; then, right-aligned, the
-Needs you plate while any run anywhere needs the user (disc mark, count and
-"need(s) you"). It is the Needs you filter (`VIEW-2`, FH-44), a toggle:
+Needs you plate while anything anywhere needs the user (disc mark, count and
+"need(s) you"). Its count is what the filter shows (FH-186): the tickets
+that need the user, each once, plus the runs in Needs you that no card
+shows. It is the Needs you filter (`VIEW-2`, FH-44), a toggle:
 pressed, it takes an inset ring in the on-attention ink and a close mark
 (the ring alone on a phone) and shows All projects' Board (the Table when
 that is open) with only tickets that need the user; pressed again, it
@@ -44,15 +46,27 @@ no project name.
 
 **Settings** (FH-149): an icon button named *Settings* (its name also its
 tooltip), at every width and on every screen under the band, the ticket
-page included. It opens a menu below it, aligned to its right edge and
-never wider than the screen, holding the app-wide settings: the theme
-choice (System, Light, Dark; `CFG-2`), which applies at once and is saved
-with the other preferences, so the menu stays open; the board root (cut
-from the start, the whole path in its tooltip); and the version line
-(version and agent protocol, once the server has answered). It is a
-disclosure like the toolbar's menus: Enter or Space opens it, Escape, a
-click outside or tabbing away closes it, and Escape returns focus to the
-gear. Per-view settings (Show columns, Colour by, Density) stay in the
+page included. It opens a menu below it (FH-223), aligned to its right
+edge and never wider than the screen:
+
+- **Theme**, showing the current choice, opens a submenu of System, Light
+  and Dark (`CFG-2`) with the current one checked, beside the item, or
+  below it on a phone. A choice applies at once and is saved with the
+  other preferences, and the menu stays open to show it.
+- **Merge project into…** and **Archive project…** open that action's
+  dialog for the project on screen: the scope's, or the one whose ticket or
+  workstream page is open. On All projects a dialog first asks which
+  (*Merge which project?*, *Archive which project?*), the projects by
+  name; choosing one goes on. Both are disabled while no project is on the
+  board.
+- **About Flashheart** opens a dialog with the version, build (commit, and
+  the date when the binary has one), agent protocol and board root in full.
+
+It is an ARIA menu button: opening focuses the first item; the arrow keys,
+Home and End move; Enter or Space chooses; either side arrow opens the
+submenu and returns from it; Escape closes the submenu, then the menu, back
+on the gear; a click outside or Tab closes it. A dialog opened from it
+returns focus to the gear. Per-view settings (Show columns, Colour by, Density) stay in the
 Board's View options.
 
 **Rail** (4rem at every width from 48rem, ticket open or not, with no
@@ -60,7 +74,8 @@ toggle; FH-150): a slim column of key badges, *All projects* (the board
 icon), a divider, then one badge per project, most recently active first.
 The current scope's tile is raised and its badge filled. A badge shows only
 what needs the user: its Needs you count on the badge's top-right corner in
-the attention colour while any of its runs need the user, and the repair
+the attention colour while anything in it needs the user (the count the
+Needs you filter shows for the project, FH-186), and the repair
 mark (a dashed ink outline and a hatched top band, as a needs-repair card
 has) while a ticket needs repair. Keys of up to three letters fit at the
 badge's size; longer keys take a smaller cut. A project with an image of
@@ -72,14 +87,15 @@ empty alt), since the name carries the key. Its
 tooltip and accessible name start with what the badge shows, so a voice
 user can say it (WCAG 2.5.3, FH-184): the key, then the Needs you count,
 then the project's name (with its folder name when that differs) and its
-other counts: *FH, 2 agents need you: Flashheart (flashheart), 50
+other counts: *FH, 2 need you: Flashheart (flashheart), 50
 tickets, 3 in progress, 22 blocked, 1 needs repair*, the blocked, repair
 and Needs you counts only when not zero; All projects names its project
-count and sums them (*All projects (3 projects): 64 tickets, …, 2 agents
-need you*). Project names,
+count and sums them (*All projects (3 projects): 64 tickets, …, 2 need
+you*). Project names,
 route bars and the other counts are not shown as text; the All projects
 Overview's Projects list (§5) shows them side by side. The rail has no
-footer: the theme, board root and version are in the band's Settings menu.
+footer: the theme, and About with the board root and version, are in the
+band's Settings menu.
 Below 48rem the rail hides and a control row with Project and Column
 pickers takes its place.
 
@@ -88,7 +104,7 @@ and the project's display name set as the page title (*All projects* with
 the board icon in the all scope), then one quiet summary line for the view.
 In a project scope the badge is a button, **Project image: FH** (its name
 also its tooltip), the one place the project's image is managed (FH-151):
-it opens a menu below it, a disclosure like the Settings gear (Enter or
+it opens a panel below it, a disclosure like the toolbar's menus (Enter or
 Space, Escape back to the badge, a click outside or tabbing away), with a
 line saying what the badge shows, **Choose image…** (a JPEG or PNG from the
 system picker) or, once there is one, **Replace image…** and **Remove
@@ -110,6 +126,28 @@ The all scope's board icon is not a control. The summary lines:
 
 The header's far end holds *Archive* and, on Board and Table, **New ticket**
 (primary) (FH-39), or on Workstreams **New workstream** (primary, FH-17).
+
+**Merge into…** (FH-207, `PRJ-7`) is a project action beside archiving: in
+the band's Settings menu (FH-223), and on each live project's row of All
+projects' archive (*Merge <name> into…*). It
+opens a dialog, *Merge <name> into…*, focused on its one field, *Merge
+into*, a select of the other projects with a key of their own, by name, shown as
+*Name (KEY)*. Choosing one shows *Checking the merge…*, then the store's
+preview: a sentence with the tickets (and archived tickets) and
+workstreams that move and the keys the target will own, ticket ids kept;
+*Workstreams renamed* (title: old slug becomes new slug), *Repositories
+added*, a line when the target takes the source's badge picture, *Files
+kept* (the source folder's other files, with a line naming the folder
+they move to; FH-222), the plan's warnings, and a muted line that the project's
+folder is removed and a merge cannot be undone. Actions: *Keep them
+apart* and the primary **Merge into <target>**. A refused plan shows *<name>
+cannot be merged into <target> now:* and each reason as a blocked note,
+with no merge button. A merge the server answers with a conflict (the
+board changed) or `merge_refused` reads the preview again, the first with
+a warning note that the board changed and the preview is up to date, and
+merges nothing; any other failure is an alert under the preview. A merge
+goes to the target's Board with the toast *Merged <source> into
+<target>.*
 
 **View toolbar** (Board and Table), one row (wrapping only on a phone): one
 button per filter, named for what it filters with no separate label, Type,
@@ -431,7 +469,8 @@ at most 94rem.
   attachment grid, followed by the file drop of the Attachments tab where
   the ticket can be edited (then Files shows even with no files). Then **Activity** (h2), with its filter beside the
   heading, a segmented control *Show in Activity*: **All**, **Comments**
-  (people's comments) or **History** (the ticket's history); a muted line
+  (people's comments) or **History** (the ticket's history, its questions
+  included, FH-190); a muted line
   under the heading says what it lists. A timeline on one rule, oldest
   first by day (a note carries only its day, so a day's notes come before
   its timed entries), of people's comments (author, time, *edited* once
@@ -455,16 +494,21 @@ at most 94rem.
   "moved it from Up next to In progress", "edited the description and the
   priority", "ticked criterion 2", and time; never the ticket's text),
   agents' questions (asker, time, the question and, in a tinted reply box,
-  the answer and who gave it, *Answered in the session's own chat*, or
-  *Waiting for your answer, above* while it is open) and handoff updates
+  the answer and who gave it, *Answered in the session's own chat*,
+  *Waiting for your answer, above* while it is open, and, from the
+  ticket's history once its run has left the run window, *Not answered
+  before its session ended.* or *No answer was recorded.*; each question
+  once, though its history, its run and its note may all have it) and
+  handoff updates
   (run, time, and the next steps of the current handoff). A comment's
   node is on the selection surface, as a person's answer is; history's on
   the well. A filter with nothing to show says so (*No comments yet.*,
-  *No history yet.*). Comments and history come from the ticket's
-  `activity.md` and last as long as the ticket; notes, the user's answers
-  on the board and the current handoff are kept in the ticket; earlier
-  questions and checkpoints, and agents' moves from before the history
-  begins, show while the runs that made them are within the run window.
+  *No history yet.*). Comments, history and the questions agents asked
+  about the ticket (FH-190) come from the ticket's `activity.md` and last
+  as long as the ticket; notes, the user's answers on the board and the
+  current handoff are kept in the ticket; earlier checkpoints, and
+  agents' moves from before the history begins, show while the runs that
+  made them are within the run window.
   Where the page can save, the timeline ends with the **comment box**: a
   comment node, then a text area *Add a comment*, then **Tell a session
   now** (FH-127), a checkbox with a muted line beside it: *Also hands it
@@ -615,7 +659,22 @@ id a separate link.
   runs along one track, independent work runs on parallel tracks below, and
   a ticket that depends on several others is where their tracks join. Track
   bends at right angles with rounded corners in the gaps between columns;
-  the trunk keeps to the top track. Each station: mark, title (two lines),
+  the trunk keeps to the top track.
+  **Tracks touch only at shared stations** (FH-200, D90): two tracks may
+  run together only where they leave the same station or lead into the
+  same one. Tracks that leave the same station on the same row share one
+  vertical **trunk** in the gap and branch off it at each row they reach,
+  and tracks that enter the same station on the same row merge onto one
+  trunk (FH-201). Every other track that changes rows in a gap has its own vertical
+  lane there, 20 px apart, and the gap widens to fit them; a long run
+  along an empty row is not shared with an unrelated one. Lanes are
+  ordered so that a track leaves a row before an unrelated one reaches
+  it, with as few crossings as possible; where two tracks swap rows in the
+  same gap, one steps across the other at half height. Wherever a track
+  passes across another, the crossing is a **bridge**: the track running
+  up or down is drawn over, and the track beneath is cut 4 px either side
+  of it in the route surface colour; bridges side by side in neighbouring
+  lanes share one cut, so the track beneath is never chopped into dashes. Each station: mark, title (two lines),
   id, status pill, with a *Needs FH-n* blocked pill above it for an
   unfinished dependency outside the line.
   - **Done or archived**: filled line-colour station with a check.
@@ -626,13 +685,17 @@ id a separate link.
   - **Next stop**: the larger interchange ring in the line colour with a
     halo, on every unfinished ticket that can start.
   - **Ahead**: open ring in the line colour (waits for a station on the line).
-  - **Held**: dashed ring in the line colour (held from outside the line, or
-    the line is suspended).
+  - **Held**: the no-entry sign in the line colour, a disc with a bar cut
+    out (held from outside the line, or the line is suspended; FH-200).
   - **Missing**: dashed faint ring, *Does not exist*.
 - Track into a served station is solid line colour; track ahead is the same
-  colour at 35%; only suspended service is dashed (unmet workstream
-  dependency, or a station held from outside the line), with dashes kept in
-  step where tracks share a stretch.
+  colour at 35%, including track into a held station, whose no-entry sign
+  says it is held. Track is never dashed (FH-200: dotted track was hard to
+  look at).
+- **Only links a reader needs are track** (FH-200): a link that a longer
+  chain on the line already implies (C needs A, but C needs B and B needs
+  A) is not drawn. The tickets' `depends-on` is unchanged, and still
+  places each ticket after the longest chain it needs.
 - Tickets with no links on the line follow below the graph, set off by a
   faint rule when there is a graph, wrapping onto rows.
   Shift with Left/Right or drag reorders them (`EDIT-4`). A line with no
@@ -732,7 +795,7 @@ link is the project's name, stretched over the row, named with the key,
 the name and the folder name when that differs (*AL Alpha (alpha)*, so the
 name holds the words it shows, FH-184) and described with every count
 (*7 tickets (3 in backlog, 1 up next, 1 in progress, 1 ready to review,
-1 done), 3 blocked, 1 needs repair, 2 agents live, 1 agent needs you*). Once the card is at
+1 done), 3 blocked, 1 needs repair, 2 agents live, 1 needs you*). Once the card is at
 least 50rem wide (its own width, so a ticket panel beside the Overview
 narrows it too) the rows are a table under one line of column words:
 Project (key badge and name), Tickets, the five board columns (each word
@@ -742,7 +805,8 @@ still) and Needs you, the counts centred in tabular numerals, a zero a
 faint en dash (the row's description says the number).
 Live (FH-162) counts the project's running agents that do not need you,
 subagents included: working, waiting and quiet; an agent that needs you
-counts under Needs you instead, never in both. Tickets counts every ticket; the columns
+counts under Needs you instead, never in both. Needs you counts what the
+Needs you filter shows for the project, as its rail badge does (FH-186). Tickets counts every ticket; the columns
 count as the pipeline does, so Done leaves out rejected tickets and the
 columns of every row add up to the pipeline. A needs-repair count other
 than zero is ringed in dashed ink; a Needs you count other than zero sits

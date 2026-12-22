@@ -184,6 +184,8 @@ type Question struct {
 	// before answering on the board: the answer went into the session's own
 	// chat, so the question is delivered and no longer waits (§4).
 	AnsweredInSession bool `json:"answeredInSession,omitempty"`
+	// AnsweredInSessionAt is when: the prompt that answered it.
+	AnsweredInSessionAt time.Time `json:"answeredInSessionAt,omitzero"`
 	// SessionEnded is set in a View when the session the question waits on
 	// has ended (the asking run's, or for a subagent its session's, §4): the
 	// question can still be answered, and the answer waits for the session
@@ -259,6 +261,23 @@ func (s *Set) run(e events.Event) *Run {
 	return r
 }
 
+// moveHome records the runs homed in the project a project.merged event
+// names as homed in the project it was merged into (PRJ-7).
+func (s *Set) moveHome(e events.Event) {
+	var data events.ProjectMergedData
+	if e.Decode(&data) != nil || data.Source == "" || e.Project == "" {
+		return
+	}
+	for _, r := range s.runs {
+		if r.Project == data.Source {
+			r.Project = e.Project
+		}
+		if r.Home == data.Source {
+			r.Home = e.Project
+		}
+	}
+}
+
 // recordedElsewhere lists the kinds a run records in a ticket's project,
 // which may be another project than the one it works in (agent-protocol
 // §6); it records every other kind at home.
@@ -286,6 +305,12 @@ func (r *Run) MCPOnly() bool { return r.Source == events.SourceMCP && !r.hooked 
 
 // Apply folds one event into the set. Unknown or malformed data is ignored.
 func (s *Set) Apply(e events.Event) {
+	// A merge moves the runs homed in the merged project to the project
+	// it joined: a claim recorded in another project's log before the
+	// merge still names the merged project as home (FH-211).
+	if e.Kind == events.ProjectMerged {
+		s.moveHome(e)
+	}
 	// The human's board writes have no run (agent-protocol §3).
 	if e.Run == "" || e.Run == events.Human {
 		return
@@ -545,7 +570,7 @@ func (s *Set) answerInSession(r *Run, at time.Time) {
 			if q.Delivered || q.Answered() {
 				continue
 			}
-			q.Delivered, q.AnsweredInSession = true, true
+			q.Delivered, q.AnsweredInSession, q.AnsweredInSessionAt = true, true, at
 			run.Timeline = append(run.Timeline, Entry{Time: at, Kind: QuestionAnsweredInSession, Ticket: q.Ticket, Detail: q.Kind})
 		}
 	}

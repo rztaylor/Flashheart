@@ -165,7 +165,7 @@ func emptiedFile(backups, name string, after []byte) []byte {
 var _ ProtocolRefresher = Codex{}
 
 // RefreshProtocol keeps what setup installed for Codex current at session
-// start (agent-protocol §5.4, D53, D89): the skill folder, and the marked
+// start (agent-protocol §5.4, D53, D96): the skill folder, and the marked
 // section of the global AGENTS.md when it has one. A section is setup's
 // mark, so beside one the skill is written even when it is missing: an
 // install from before the skill folder had the whole protocol in its

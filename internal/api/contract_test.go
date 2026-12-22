@@ -19,6 +19,7 @@ import (
 	"github.com/rztaylor/flashheart/internal/board"
 	"github.com/rztaylor/flashheart/internal/events"
 	"github.com/rztaylor/flashheart/internal/index"
+	"github.com/rztaylor/flashheart/internal/livesessions"
 	"github.com/rztaylor/flashheart/internal/runs"
 	"github.com/rztaylor/flashheart/internal/store"
 )
@@ -195,7 +196,8 @@ func runContract(t *testing.T) *contract {
 	// Every list a guard reads has an item: a project with no key yet,
 	// for a key that is taken (KEY-5); a ticket and a workstream blocked
 	// from outside; references to the archived AL-8 and to beta, whose
-	// deletes rewrite them; an archived project with a repository.
+	// deletes rewrite them; an archived project with a repository; a
+	// project with a former key.
 	writeFile(t, filepath.Join(root, "gamma", "project.yaml"), "name: Gamma\n")
 	writeFile(t, filepath.Join(root, "alpha", "workstreams", "offline.md"), "---\nslug: offline\nstatus: active\npriority: low\ncreated: 2026-10-02\n"+
 		"tickets:\n  - AL-6\ndepends-on-workstreams: [board-ui]\ntags: []\n---\n\n# Offline\n\n## Goal\n\nWork without the server.\n")
@@ -212,6 +214,8 @@ func runContract(t *testing.T) *contract {
 	edit("alpha/tickets/AL-1-project-skeleton/AL-1-project-skeleton.md", "depends-on: []", "depends-on: [BE-1, AL-8]")
 	edit("alpha/workstreams/board-ui.md", "  - AL-4\n", "  - AL-4\n  - AL-8\n")
 	edit("beta/project.yaml", "key: BE\n", "key: BE\nrepos:\n  - /Users/example/src/beta\n")
+	// A project that used to have another key (FH-203).
+	edit("alpha/project.yaml", "key: AL\n", "key: AL\nformer_keys: [ALF]\n")
 	// Projects are listed newest file first (summaries). The edits above are
 	// only as far apart as the filesystem's clock, which ties them on Linux
 	// (FH-176), so pin every file, then one per project: beta newest, then
@@ -255,6 +259,10 @@ func runContract(t *testing.T) *contract {
 			Now:        clock,
 			DoneLimit:  20,
 			AnsweredBy: "Robert",
+			// The sample's live session works in alpha, which a merge of
+			// alpha refuses.
+			LiveSessions: livesessions.For(files, log, runs.DefaultSettings(), clock),
+			MergeHistory: events.History{},
 		}),
 		roots: roots, fixtures: map[string][]byte{}, routes: map[string]bool{}, placeholders: map[string]string{},
 	}
@@ -378,6 +386,25 @@ func runContract(t *testing.T) *contract {
 		body: map[string]any{"base": "stale", "fields": map[string]any{"priority": "low"}}, status: http.StatusConflict})
 	c.do(exchange{name: "error-confirm-blocked", route: "POST /api/tickets/{id}/move", method: http.MethodPost, path: "/api/tickets/AL-5/move",
 		body: MoveRequest{Base: ticket("AL-5").Hash, To: "in-progress"}, status: http.StatusConflict})
+
+	// Merging a project (FH-207): delta, written here so no other fixture
+	// sees it, has a ticket, a workstream whose slug alpha has, a
+	// repository and a file Flashheart does not know.
+	writeFile(t, filepath.Join(root, "delta", "project.yaml"), "name: Delta\nkey: DE\nnext_id: 2\nrepos:\n  - /Users/example/src/delta\n")
+	writeFile(t, filepath.Join(root, "delta", "tickets", "DE-1-start", "DE-1-start.md"), "---\nid: DE-1\nstatus: backlog\ntype: feature\nproject: delta\n"+
+		"created: 2026-10-04\npriority: low\nworkstream: board-ui\n---\n\n# Start\n\n## Description\n\nBegin.\n\n## Acceptance Criteria\n\n- [ ] Begun\n")
+	writeFile(t, filepath.Join(root, "delta", "workstreams", "board-ui.md"), "---\nslug: board-ui\nstatus: active\npriority: low\ncreated: 2026-10-02\n"+
+		"tickets:\n  - DE-1\ndepends-on-workstreams: []\ntags: []\n---\n\n# Board UI\n\n## Goal\n\nDelta's board.\n")
+	writeFile(t, filepath.Join(root, "delta", "notes.txt"), "Scratch notes.\n")
+	// The board's clock stands still, so the index reads delta only once a
+	// write has the board read again.
+	c.do(exchange{method: http.MethodPost, path: "/api/tickets/AL-6/archive", status: http.StatusOK})
+	const merge = "GET /api/projects/{project}/merge"
+	mergePlan := decodeAs[MergePlanJSON](t, get("merge-preview", merge, "/api/projects/delta/merge?target=alpha", MergePlanJSON{}))
+	get("merge-preview-refused", merge, "/api/projects/alpha/merge?target=delta", MergePlanJSON{})
+	c.do(exchange{name: "error-merge-refused", route: "POST /api/projects/{project}/merge", method: http.MethodPost, path: "/api/projects/alpha/merge",
+		body: MergeRequest{Target: "delta", Token: mergePlan.Token}, status: http.StatusConflict})
+	saved("project-merged", "POST /api/projects/{project}/merge", http.MethodPost, "/api/projects/delta/merge", MergeRequest{Target: "alpha", Token: mergePlan.Token})
 	return c
 }
 

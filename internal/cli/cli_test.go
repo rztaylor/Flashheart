@@ -107,7 +107,7 @@ func TestHelpListsEveryCommand(t *testing.T) {
 		if code != 0 || stderr != "" {
 			t.Fatalf("%v: code=%d stderr=%q", args, code, stderr)
 		}
-		for _, want := range []string{"Usage: flashheart", "serve", "mcp", "hook", "await", "setup", "doctor", "version", "--root", "--debug"} {
+		for _, want := range []string{"Usage: flashheart", "serve", "mcp", "hook", "await", "setup", "doctor", "merge", "version", "--root", "--debug"} {
 			if !strings.Contains(stdout, want) {
 				t.Errorf("%v: help does not mention %q:\n%s", args, want, stdout)
 			}
@@ -118,7 +118,7 @@ func TestHelpListsEveryCommand(t *testing.T) {
 func TestEveryCommandHasHelp(t *testing.T) {
 	t.Parallel()
 
-	for _, command := range []string{"serve", "mcp", "hook", "await", "setup", "doctor", "version"} {
+	for _, command := range []string{"serve", "mcp", "hook", "await", "setup", "doctor", "merge", "version"} {
 		h := newHarness(t)
 		code, stdout, stderr := h.run(command, "--help")
 		if code != 0 || stderr != "" {
@@ -988,7 +988,7 @@ func TestCodexSessionStartRefreshesTheProtocolText(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout), &out); err != nil {
 		t.Fatalf("output %q: %v", stdout, err)
 	}
-	// The section held the whole protocol before the skill folder (D89):
+	// The section held the whole protocol before the skill folder (D96):
 	// the skill is installed beside it, then the section shrinks.
 	if want := protocol.SkillUpdatedNote + "\n" + protocol.SectionUpdatedNote(agents) + "\n"; !strings.HasPrefix(out.HookSpecificOutput.AdditionalContext, want) {
 		t.Fatalf("context = %q, want it to open with %q", out.HookSpecificOutput.AdditionalContext, want)

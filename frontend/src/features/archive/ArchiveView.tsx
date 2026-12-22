@@ -20,7 +20,6 @@ import { messageOf } from "../../model/errors";
 import { absoluteTime, runningTime } from "../../model/time";
 import { useResource } from "../../state/useResource";
 import type { Editing } from "../editing/useEditing";
-import { ArchiveProjectDialog } from "./ArchiveProjectDialog";
 import { DeleteTicketDialog } from "./DeleteTicketDialog";
 
 const statusTitle = (item: Archived) =>
@@ -43,8 +42,8 @@ export function ArchiveSkeleton({
 
 // ArchiveView lists a project's archived tickets (EDIT-8), searchable, with
 // Restore (back to the column it left) and Delete permanently, which only
-// archived tickets offer. Archive project… archives the whole project
-// (PRJ-5).
+// archived tickets offer. Merging or archiving the whole project is in the
+// band's Settings menu (FH-223).
 export function ArchiveView({
   fetcher,
   project,
@@ -52,7 +51,6 @@ export function ArchiveView({
   editing,
   onOpen,
   onBack,
-  onProjectArchived,
 }: {
   fetcher: AuthenticatedFetch;
   project: string;
@@ -60,8 +58,6 @@ export function ArchiveView({
   editing: Editing;
   onOpen(ticket: TicketRef): void;
   onBack(): void;
-  // onProjectArchived follows archiving the whole project (PRJ-5).
-  onProjectArchived(displayName: string): void;
 }) {
   const load = useCallback(
     (signal: AbortSignal) => fetchArchive(fetcher, project, signal),
@@ -70,7 +66,6 @@ export function ArchiveView({
   const archive = useResource(load, project, revision);
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [archivingProject, setArchivingProject] = useState(false);
   const items = archive.status === "ready" ? archive.data.tickets : [];
   const shown = useMemo(() => filterArchived(items, query), [items, query]);
   const { notify } = editing;
@@ -102,15 +97,7 @@ export function ArchiveView({
             onChange={setQuery}
           />
         </div>
-        <Button
-          variant="quiet"
-          className="ml-auto"
-          onClick={() => setArchivingProject(true)}
-        >
-          <Icon name="archive" size={14} />
-          Archive project…
-        </Button>
-        <Button variant="quiet" onClick={onBack}>
+        <Button variant="quiet" className="ml-auto" onClick={onBack}>
           <Icon name="board" size={14} />
           Back to the board
         </Button>
@@ -222,17 +209,6 @@ export function ArchiveView({
             ))}
           </Table>
         </div>
-      ) : null}
-      {archivingProject ? (
-        <ArchiveProjectDialog
-          fetcher={fetcher}
-          project={project}
-          onClose={() => setArchivingProject(false)}
-          onArchived={(displayName) => {
-            setArchivingProject(false);
-            onProjectArchived(displayName);
-          }}
-        />
       ) : null}
       {deleting ? (
         <DeleteTicketDialog

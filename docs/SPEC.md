@@ -126,6 +126,10 @@ watches the root and keeps an in-memory index; the UI is optional.
   project warning and the key shows. When a second, different repository
   path would map to an existing name, the new one becomes
   `<name>-<first 6 hex of sha256(path)>` and both are shown with their paths.
+  A repository that neither name records but another project's `repos`
+  lists belongs to that project, so a merged project's repositories map
+  to the project they joined (`PRJ-7`, FH-210); copying linked files still
+  trusts only the names (`SEC-6`).
 - `PRJ-4` Agent activity outside any git repository belongs to no project
   and is not recorded: hooks write nothing and print nothing, MCP read tools
   report that there is no current project, and MCP tools that need the
@@ -147,7 +151,43 @@ watches the root and keeps an in-memory index; the UI is optional.
   Agents have no archive or delete tool.
 - `PRJ-6` The UI lists projects with counts per column, active runs and a
   **Needs you** count, sorted by most recent activity; **All projects** shows
-  every project's tickets and runs together.
+  every project's tickets and runs together. A project's Needs you count is
+  what the Needs you filter shows for it (`VIEW-2`, FH-186).
+- `PRJ-7` A live project can be merged into another live project with a
+  key of its own: its tickets, live and archived, and its workstreams join
+  the target keeping their ids, and the target owns the source's keys as
+  former keys (`KEY-1`, FH-203). Before anything moves, a preview lists
+  the tickets that move, workstreams renamed because the target has their
+  slug (`<source key in lower case>-<slug>`), repositories added and the
+  keys the target will own, and refuses with a reason when the projects
+  are the same, either is missing or archived, the target has no key, a
+  live session works in the source or holds a claim on one of its
+  tickets, or an id would exist twice. The merge is made only with the
+  preview's token, refused once either project has changed what the
+  preview showed. The merge moves every ticket folder (history, comments,
+  review and files included), renames clashing workstreams with every
+  reference to them, adds the source's keys, repositories and retired ids
+  to the target's `project.yaml`, moves its UI preferences, carries its
+  event log (merged into the target's by time), sessions' activity and
+  undelivered answers and comments, which reach their sessions from the
+  target, records the merge in the target's log, gives the target the
+  source's badge image when it has none, keeps every other file of the
+  person's in `<root>/.flashheart/merged/<source>/` (FH-222) and removes
+  the source folder; other projects' `depends-on` entries stay and resolve.
+  Agents in the source's repositories then record in the target (`PRJ-3`).
+  A
+  merge cut short by a crash is finished from its journal by the next
+  merge or when `serve` starts, never leaving a ticket in both projects or
+  in neither (`board-format.md` §Merging projects).
+  The person merges from the board (**Merge project into…** in the
+  Settings menu, FH-223, or on its row in All projects' archive, FH-207) or the command line (`flashheart merge <source>
+  <target>`, FH-208: the same preview, then a `[y/N]` question; `--dry-run`
+  only shows it, `--yes` skips the question, and with no terminal and no
+  `--yes` it merges nothing; a refusal goes to stderr with exit 1;
+  projects by folder name, key or former key in any case); agents have no merge tool. The
+  board's endpoints are `GET /api/projects/{project}/merge?target=` (the
+  preview) and `POST /api/projects/{project}/merge` with the target and
+  the preview's token.
 
 ### 6.2 Storage (`STO`)
 
@@ -199,8 +239,13 @@ Full format: `docs/dev/specs/board-format.md`.
   ticket write by the board or an agent (create, move, field and raw
   edits, ticked criteria and review steps, archive, restore, comment
   states, a deleted comment) appends one history entry in the same
-  locked write: who, what changed and when, never the ticket's text. A
-  ticket without the file has no activity.
+  locked write: who, what changed and when, never the ticket's text. The
+  one exception is an agent's question about the ticket (`RUN-8`, FH-190,
+  D89): its history keeps the question and its options when it is asked,
+  and, once each, what became of it: answered on the board (the answer
+  and who gave it, in the same write as its note), answered in the
+  session's own chat, or still open when its session ended, so a decision
+  outlasts the run window. A ticket without the file has no activity.
 
 ### 6.3 Ticket ids (`KEY`)
 
@@ -234,6 +279,11 @@ Full format: `docs/dev/specs/board-format.md`.
   the keys in use. Archived projects keep their keys, and a permanently
   deleted project's key is retired (`<root>/.flashheart/retired.yaml`), so
   no other project takes it and its ids are never reused.
+- `KEY-6` A project can own ids under keys it used to have (`former_keys`
+  in `project.yaml`, D91), so a project merged into another keeps its
+  tickets' ids. Every lookup by id, on the board and through the MCP
+  tools, accepts a former key as well as the current one; new tickets
+  use the current key; a former key stays taken like a key (`KEY-5`).
 
 ### 6.4 Views (`VIEW`)
 
@@ -248,8 +298,13 @@ Full format: `docs/dev/specs/board-format.md`.
   or about no ticket), or an open question about the ticket from a live
   session, whoever asked it. A run that asks about another ticket needs
   you on that ticket's card, which words the question's reason; its own
-  card shows it as live, waiting for the answer, so the cards shown agree
-  with the plate's count of runs (FH-185). Pressed again, it returns to
+  card shows it as live, waiting for the answer (FH-185). The plate's
+  count, and each project's on its rail badge and in the Overview's
+  Projects list, is what the filter shows (FH-186): the tickets on the
+  board that need you, each once however many questions or runs it has,
+  plus the runs in Needs you that no card shows, which the filter's notice
+  names. One session asking about four tickets counts four; a run in Needs
+  you on the card that shows it counts once. Pressed again, it returns to
   the project it was pressed in. It
   combines with the other filters, carries from project to project, and is
   not remembered. While it is on, runs in Needs you that no card on the
@@ -364,8 +419,10 @@ Full format: `docs/dev/specs/board-format.md`.
   `REV-7`); then **Activity**, a
   timeline, oldest first, of people's comments, agents' notes, the
   ticket's history (`STO-8`; moves the runs recorded fill in only before
-  the history begins), agents' questions with their answers, and handoff
-  updates, filtered **All**, **Comments** or **History** (the outline's
+  the history begins), agents' questions with what became of them (kept
+  in the history, FH-190, and shown once), and handoff
+  updates, filtered **All**, **Comments** or **History** (the history's
+  changes and the questions; the outline's
   count follows the filter), ending with a comment box: a person posts a
   comment with **Comment** or Ctrl or Cmd and Enter (never an empty one;
   a failed post keeps the text with the reason beside it), optionally
@@ -760,7 +817,7 @@ Tool contracts: `docs/dev/specs/agent-protocol.md` §7.
   the same for the reverse, and for Claude also puts back a kanban-tracker
   skill an earlier setup moved into its backup (D55).
 - `SET-2` Setup installs the **Flashheart protocol skill** for every
-  agent, the same folder for each (D89): `SKILL.md`, a short guide (what
+  agent, the same folder for each (D96): `SKILL.md`, a short guide (what
   Flashheart is for, the rules, the session loop, and which page to read
   before each kind of task), and reference pages in `references/` for
   writing tickets and handoffs, finishing and the review, questions and
@@ -887,7 +944,7 @@ Tool contracts: `docs/dev/specs/agent-protocol.md` §7.
 ### 6.14 CLI (`CLI`)
 
 - `CLI-1` Commands: `serve` (default), `mcp`, `hook`, `await`, `setup`,
-  `doctor`, `version`. Global `--root`. `--help` on every command.
+  `doctor`, `merge`, `version`. Global `--root`. `--help` on every command.
 - `CLI-2` Normal startup prints nothing but errors; `--debug` adds the
   listener address and (with `--foreground`) lifecycle summaries, never
   credentials.
@@ -952,10 +1009,12 @@ layout and content of every view, in every theme, follow
 Pop in light and Night Service, in black and neutral charcoal, in dark
 (D18), which replaced the Transit Line Map of D14.
 
-- **Shell**: left rail of projects (with Needs you badges) and **All
+- **Shell**: left rail of projects (with Needs you badges counting what the
+  Needs you filter shows, `VIEW-2`) and **All
   projects**; top bar with view switcher (Overview · Workstreams · Table ·
   Board), search, filters, density, virtual-column toggles; quiet backend
-  status, a Settings gear (theme, board root, version) and Quit.
+  status, a Settings gear (theme, merge or archive a project, About with
+  the version and board root) and Quit.
 - **Board**: columns, cards, live badges; card panel slides over from the
   right and keeps the board visible.
 - **Overview**: the pipeline of the board's columns and their counts, then
@@ -963,7 +1022,8 @@ Pop in light and Night Service, in black and neutral charcoal, in dark
   Ready for your review, At risk, In progress, then collapsed Work with no
   ticket and Up next (`VIEW-3`).
 - **Needs you** is visible from every view and project (badge in the rail and
-  top bar); the top bar's plate filters the Board to it (`VIEW-2`).
+  top bar); the top bar's plate filters the Board to it, and its count is
+  the tickets that filter shows plus the runs no card shows (`VIEW-2`).
 - Narrow widths keep a single column with a column picker; the board is not
   a phone-first product.
 

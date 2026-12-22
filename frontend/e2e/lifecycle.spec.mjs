@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import {
+  aboutDialog,
   expectConnected,
   expectNoAxeViolations,
   killDetached,
@@ -10,7 +11,6 @@ import {
   listening,
   makeSandbox,
   manualURLs,
-  settingsMenu,
   shot,
   stopIfRunning,
   waitForExit,
@@ -68,12 +68,10 @@ test("detached launch returns the terminal; reload, new tab and last-tab close f
     await page.goto(urls[0], { waitUntil: "domcontentloaded" });
     port = originPort(page);
     await expectRunning(page);
-    // The board root and version are in the band's Settings menu (FH-149).
-    const settings = await settingsMenu(page);
-    await expect(
-      settings.getByText(sandbox.root, { exact: true }),
-    ).toBeAttached();
-    await expect(settings.getByText("Agent protocol")).toBeVisible();
+    // The board root and version are in About Flashheart (FH-223).
+    const about = await aboutDialog(page);
+    await expect(about.getByText(sandbox.root, { exact: true })).toBeVisible();
+    await expect(about.getByText("Agent protocol")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByText(/Reconnecting/)).toHaveCount(0);
     await expect(page).toHaveURL(

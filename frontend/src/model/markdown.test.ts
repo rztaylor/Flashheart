@@ -5,6 +5,7 @@ import {
   linkTicketIds,
   localFile,
   markdownSections,
+  projectKeys,
   resolveLink,
   ticketBody,
   ticketPageHref,
@@ -230,5 +231,16 @@ describe("localFile", () => {
     expect(localFile("https://example.com/files/a.png")).toBe("");
     expect(localFile("notes/a.png")).toBe("");
     expect(localFile("files/sub/a.png")).toBe("");
+  });
+});
+
+describe("projectKeys", () => {
+  it("lists every project's key and former keys (FH-203)", () => {
+    const keys = projectKeys([
+      { key: "COM", formerKeys: ["CCP"] },
+      { key: "FH" },
+    ]);
+    expect([...keys].sort()).toEqual(["CCP", "COM", "FH"]);
+    expect(ticketRefs("see CCP-3", keys)).toEqual(["see ", { id: "CCP-3" }]);
   });
 });

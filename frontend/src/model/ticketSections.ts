@@ -14,12 +14,7 @@ import { requestsOf } from "./requests";
 import { sessionsOf } from "./runs";
 
 export type SectionId =
-  | "ticket"
-  | "comments"
-  | "edit"
-  | "runs"
-  | "attachments"
-  | "review";
+  "ticket" | "comments" | "edit" | "runs" | "attachments" | "review";
 
 export interface TicketSection {
   id: SectionId;

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/rztaylor/flashheart/internal/store"
 )
 
 // EntryType says what a session inbox entry carries (agent-protocol §4,
@@ -124,7 +126,10 @@ type Inbox interface {
 // everything it took even when an inbox, a ticket or the record fails, so
 // the caller shows it: nothing taken may be lost, and an answer whose
 // record failed is still undelivered in the log, so a later delivery
-// shows it again.
+// shows it again. While a merge cut short is carrying the project's
+// inboxes (store.ErrMergeUnfinished) it takes nothing more from them and
+// hands over no pending answer, which may wait there too, until the merge
+// is finished (FH-211).
 func Deliver(in Inbox, project string, boxes []Mailbox, pending []Entry, at time.Time) ([]Entry, error) {
 	var list []Entry
 	var problems error
@@ -135,18 +140,27 @@ func Deliver(in Inbox, project string, boxes []Mailbox, pending []Entry, at time
 			list = append(list, e)
 		}
 	}
+	merging := false
 	for _, box := range boxes {
 		if box.Session == "" {
 			continue
 		}
 		taken, err := in.Take(project, box)
+		if errors.Is(err, store.ErrMergeUnfinished) {
+			// A merge cut short is carrying the project's inboxes: what
+			// waits, pending answers included, is delivered once it is
+			// finished (FH-211). Waiting is no failure.
+			merging, err = true, nil
+		}
 		problems = errors.Join(problems, err)
 		for _, e := range taken {
 			add(e)
 		}
 	}
-	for _, e := range pending {
-		add(e)
+	if !merging {
+		for _, e := range pending {
+			add(e)
+		}
 	}
 	kept := list[:0]
 	for _, e := range list {
@@ -197,13 +211,19 @@ func (l *Log) Queue(project string, e Entry) error {
 // marked delivered there. ok is false when it is not to be handed over:
 // sent to another run, delivered already or no longer there. A change
 // request goes as it was queued while its ticket still has it; one the
-// person deleted since (FH-140) is not handed over.
+// person deleted since (FH-140) is not handed over. An entry queued with
+// a project merged since finds its ticket in the project it joined
+// (store.TicketProject, FH-211).
 func (l *Log) DeliverComment(e Entry, at time.Time) (Entry, bool, error) {
+	project, err := l.store.TicketProject(e.Project, e.Ticket)
+	if err != nil {
+		return e, false, err
+	}
 	if e.Type == EntryChangeRequest {
-		_, ok, err := l.store.TicketComment(e.Project, e.Ticket, e.ID)
+		_, ok, err := l.store.TicketComment(project, e.Ticket, e.ID)
 		return e, ok, err
 	}
-	comment, ok, err := l.store.DeliverComment(e.Project, e.Ticket, e.ID, e.Run, at)
+	comment, ok, err := l.store.DeliverComment(project, e.Ticket, e.ID, e.Run, at)
 	if err != nil || !ok {
 		return e, ok, err
 	}
@@ -216,6 +236,8 @@ func (l *Log) DeliverComment(e Entry, at time.Time) (Entry, bool, error) {
 // comment the person deleted (FH-140) does not wait there; the rest of the
 // inbox stays. Nothing queued is no error. Delivery leaves out a comment
 // that is gone in any case (Deliver); this keeps its text off the disk.
+// An entry queued with a project merged since into ticketProject is the
+// comment's too (FH-211).
 func (l *Log) Withdraw(project, run, ticketProject, ticket, comment string) error {
 	id, err := ParseRunID(run)
 	if err != nil {
@@ -223,9 +245,19 @@ func (l *Log) Withdraw(project, run, ticketProject, ticket, comment string) erro
 	}
 	_, err = l.store.TakeInbox(project, id.Session().String(), func(data []byte) bool {
 		e, ok := parseEntry(data)
-		return ok && (e.Type == EntryComment || e.Type == EntryChangeRequest) &&
-			e.ID == comment && e.Ticket == ticket && e.Project == ticketProject
+		if !ok || e.Type != EntryComment && e.Type != EntryChangeRequest || e.ID != comment || e.Ticket != ticket {
+			return false
+		}
+		if e.Project == ticketProject {
+			return true
+		}
+		owner, err := l.store.TicketProject(e.Project, e.Ticket)
+		return err == nil && owner == ticketProject
 	})
+	if errors.Is(err, store.ErrMergeUnfinished) {
+		// The entry waits with the inbox; delivery leaves the comment out.
+		return nil
+	}
 	return err
 }
 
@@ -250,7 +282,9 @@ func (l *Log) MarkDelivered(project string, list []Entry, at time.Time) error {
 // Take empties a session's mailbox of the entries it asks for and returns
 // them in the order they were queued, the old location's first, each
 // once. Malformed lines go with them; entries of a type this binary does
-// not know, and those AnswersOnly leaves, stay.
+// not know, and those AnswersOnly leaves, stay. While a merge cut short is
+// carrying the project's inboxes it takes nothing more and reports
+// store.ErrMergeUnfinished (FH-211).
 func (l *Log) Take(project string, box Mailbox) ([]Entry, error) {
 	take := func(data []byte) bool {
 		e, ok := parseEntry(data)
@@ -263,8 +297,13 @@ func (l *Log) Take(project string, box Mailbox) ([]Entry, error) {
 	var problems error
 	if box.Legacy {
 		old, err := l.store.TakeLegacyInbox(project, box.Session, take)
+		if errors.Is(err, store.ErrMergeUnfinished) {
+			return nil, err
+		}
 		data, problems = old, err
 	}
+	// A merge cut short refuses the current location too
+	// (store.ErrMergeUnfinished); what the old one gave is handed over.
 	current, err := l.store.TakeInbox(project, box.Session, take)
 	data, problems = append(data, current...), errors.Join(problems, err)
 	var list []Entry

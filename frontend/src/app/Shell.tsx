@@ -3,9 +3,14 @@ import { restoreProject } from "../api/archive";
 import type { Card, Column } from "../api/board";
 import type { Created } from "../api/edit";
 import { clearProjectImage, setProjectImage } from "../api/files";
+import type { MergePlan } from "../api/merge";
 import type { EditorMode, Preferences } from "../api/preferences";
 import { AsideProvider } from "../components/Aside";
 import { Toast } from "../components/Toast";
+import {
+  type ProjectAction,
+  ProjectActionDialog,
+} from "../features/archive/ProjectActionDialog";
 import { CardPanel } from "../features/card/CardPanel";
 import { TicketPage } from "../features/card/TicketPage";
 import { BlockedMoveDialog } from "../features/editing/BlockedMoveDialog";
@@ -23,10 +28,12 @@ import type { SingleserveLifecycle } from "../lifecycle/useSingleserve";
 import { shownColumns } from "../model/columns";
 import { messageOf } from "../model/errors";
 import { applyFilters, isFiltered } from "../model/filters";
+import { ownsTicket } from "../model/markdown";
 import { afterForStep, predecessor, type Step } from "../model/order";
 import type { Scope } from "../model/scopes";
 import { viewSummary } from "../model/summary";
 import { leave } from "../state/leaveGuard";
+import { AboutDialog } from "./AboutDialog";
 import { Band, BandNotices, type BandView } from "./Band";
 import { NarrowControls } from "./NarrowControls";
 import { pressNeedsYou } from "./needsYou";
@@ -96,6 +103,13 @@ export function Shell({
   const [newTicket, setNewTicket] = useState<{ project: string }>();
   // newWorkstream is the project New workstream opens in (FH-17).
   const [newWorkstream, setNewWorkstream] = useState<{ project: string }>();
+  // projectAction is the Settings menu's merge or archive while its dialog
+  // is open, for the project being viewed when it was chosen (FH-223).
+  const [projectAction, setProjectAction] = useState<{
+    action: ProjectAction;
+    project?: string;
+  }>();
+  const [about, setAbout] = useState(false);
   const [narrowColumn, setNarrowColumn] = useState<string>("in-progress");
 
   const visible = useMemo(() => applyFilters(cards, filters), [cards, filters]);
@@ -185,6 +199,30 @@ export function Shell({
     });
   };
 
+  // projectMerged opens the project the merge went into, where the moved
+  // tickets and workstreams now are (FH-207).
+  const projectMerged = (plan: MergePlan) => {
+    navigate({
+      scope: { kind: "project", project: plan.target },
+      view: "board",
+    });
+    data.reloadAll();
+    editing.notify({
+      text: `Merged ${plan.sourceDisplayName} into ${plan.targetDisplayName}.`,
+    });
+  };
+
+  // viewed is the project on screen: the scope's, or the one whose ticket
+  // or workstream page is open.
+  const viewed =
+    current?.name ??
+    summaries.find(
+      (project) =>
+        project.name === route.workstream?.project ||
+        (route.view === "ticket" &&
+          ownsTicket(project, route.ticket?.id ?? "")),
+    )?.name;
+
   // backToEdit is a late save's Back to the edit (FH-156): it goes back to
   // where the edit was made, asking first while this page has unsaved
   // work, and has the edit reopened there (ready).
@@ -263,19 +301,25 @@ export function Shell({
             onView={chooseView}
             // Needs you is visible from every view and project (SPEC §7).
             needsYou={
-              projects.status === "ready" ? projects.data.runs.needsYou : 0
+              projects.status === "ready" ? projects.data.runs.needsYouShown : 0
             }
             needsYouOn={filters.needsYou}
             onNeedsYou={toggleNeedsYou}
             search={boardOrTable ? search : undefined}
             settings={
               <SettingsMenu
-                root={root}
-                info={info}
                 theme={preferences.theme}
                 onTheme={(theme) =>
                   updatePreferences((current) => ({ ...current, theme }))
                 }
+                hasProjects={summaries.length > 0}
+                onMerge={() =>
+                  setProjectAction({ action: "merge", project: viewed })
+                }
+                onArchive={() =>
+                  setProjectAction({ action: "archive", project: viewed })
+                }
+                onAbout={() => setAbout(true)}
               />
             }
           />
@@ -485,6 +529,7 @@ export function Shell({
                   onMove={place}
                   onNewTicket={(project) => setNewTicket({ project })}
                   onProjectArchived={projectArchived}
+                  onProjectMerged={projectMerged}
                 />
               </main>
 
@@ -552,6 +597,30 @@ export function Shell({
                   workstream: { project: created.project, slug: created.slug },
                 });
               }}
+            />
+          ) : null}
+          {projectAction ? (
+            <ProjectActionDialog
+              fetcher={fetcher}
+              action={projectAction.action}
+              project={projectAction.project}
+              projects={summaries}
+              onClose={() => setProjectAction(undefined)}
+              onMerged={(plan) => {
+                setProjectAction(undefined);
+                projectMerged(plan);
+              }}
+              onArchived={(name, displayName) => {
+                setProjectAction(undefined);
+                projectArchived(name, displayName);
+              }}
+            />
+          ) : null}
+          {about ? (
+            <AboutDialog
+              root={root}
+              info={info}
+              onClose={() => setAbout(false)}
             />
           ) : null}
           <Toast message={editing.toast} onDismiss={editing.dismiss} />

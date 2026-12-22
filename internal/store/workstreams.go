@@ -468,6 +468,18 @@ func (s *Store) renameWorkstream(t *tx, project, from, to string) ([]RewrittenTi
 	if _, err := t.edit(name, Merge, func(data []byte) ([]byte, error) { return mdfile.SetScalar(data, "slug", to) }, false); err != nil {
 		return nil, fmt.Errorf("workstream %s: %w", from, err)
 	}
+	return s.renameWorkstreamReferences(t, project, from, to)
+}
+
+// renameWorkstreamReferences stages every reference to workstream from in
+// the project rewritten as to: the other workstreams'
+// depends-on-workstreams (from's own file is left out), then each live
+// and archived ticket's workstream and depends-on-workstreams. A file
+// that names from in neither is left as it is, so staging it again
+// changes nothing (a resumed merge relies on this, FH-205). It returns
+// the tickets it rewrote. Callers hold the project lock.
+func (s *Store) renameWorkstreamReferences(t *tx, project, from, to string) ([]RewrittenTicket, error) {
+	dir := path.Join(project, "workstreams")
 	slugs, err := s.workstreamSlugs(project)
 	if err != nil {
 		return nil, err

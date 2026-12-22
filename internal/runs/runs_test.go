@@ -724,3 +724,31 @@ func TestActivityRecordsCountToolsEditsAndShellWindows(t *testing.T) {
 		t.Fatalf("malformed records counted: tools %d edits %d", run.Tools, run.Edits)
 	}
 }
+
+// A run whose claim in another project's log named a project merged
+// since as its home works in the project it joined: the merge's event
+// moves every run homed in the merged project there. A claim after the
+// merge naming the old name (a project created again) is its own
+// (FH-211).
+func TestARunHomedInAMergedProjectMovesWithIt(t *testing.T) {
+	t.Parallel()
+
+	set := NewSet()
+	claim := ev(1, session, events.Claim, events.TicketData{Ticket: "GA-3", Home: "old"})
+	claim.Project = "gamma"
+	set.Apply(claim)
+	set.Apply(events.Event{Time: at(2), Run: events.Human, Agent: events.Human, Kind: events.ProjectMerged, Project: "com", Data: events.ProjectMergedData{Source: "old", Key: "OL"}})
+	run := set.Get(session)
+	if run.Project != "com" || run.Home != "com" {
+		t.Fatalf("after the merge: project %q, home %q, want com", run.Project, run.Home)
+	}
+	if views := set.Views(at(3), DefaultSettings(), nil); len(views) != 1 || views[0].Project != "com" {
+		t.Errorf("views = %+v", views)
+	}
+	again := ev(4, session, events.Claim, events.TicketData{Ticket: "GA-4", Home: "old"})
+	again.Project = "gamma"
+	set.Apply(again)
+	if run := set.Get(session); run.Project != "old" || run.Home != "old" {
+		t.Errorf("a claim after the merge: project %q, home %q, want old", run.Project, run.Home)
+	}
+}

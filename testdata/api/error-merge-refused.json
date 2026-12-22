@@ -1,0 +1,11 @@
+{
+  "route": "POST /api/projects/{project}/merge",
+  "request": "POST /api/projects/alpha/merge",
+  "status": 409,
+  "body": {
+    "error": {
+      "code": "merge_refused",
+      "message": "The merge cannot be made now: session claude:3f2a9c1e-0000-0000-0000-000000000000 is working in alpha; let it finish or end it first"
+    }
+  }
+}

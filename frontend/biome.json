@@ -1,7 +1,13 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "files": {
-    "includes": ["**", "!**/node_modules", "!**/test-results", "!**/playwright-report"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/test-results",
+      "!**/playwright-report",
+      "!**/*.md"
+    ]
   },
   "css": {
     "parser": {
@@ -14,7 +20,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true
+      "preset": "recommended"
     }
   }
 }

@@ -3,7 +3,9 @@
 // payload, has the agent's Adapter turn it into events, resolves the
 // project, branch and worktree from the working directory, throttles tool
 // results into activity records kept in the session's state file under the
-// project lock (agent-protocol §3), and appends the events.
+// project lock (agent-protocol §3), and appends the events. It combines
+// one session's state from two projects for a project merge
+// (CombineActivity, FH-206).
 //
 // At session start it refreshes the protocol text through the caller and
 // renders the recovery note; with a prompt or that note it delivers the

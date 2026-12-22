@@ -117,6 +117,7 @@ type environment struct {
 	serve          *serveFlags
 	setup          *setupFlags
 	await          *awaitFlags
+	merge          *mergeFlags
 }
 
 type serveFlags struct {
@@ -204,6 +205,20 @@ func commands() []command {
 				"Changes nothing; exits 1 when it finds a problem.",
 			run: runDoctor,
 		},
+		{
+			name:    "merge",
+			summary: "merge one project into another, after a preview",
+			usage:   "merge <source> <target> [--yes | --dry-run] [--root DIR]",
+			detail: "Merge the source project into the target: its tickets, live and archived,\n" +
+				"its workstreams and its history join the target keeping their ids, and\n" +
+				"the source's folder is removed. Name each project by its folder or its\n" +
+				"key (a former key works too, in any case). Merge first prints the same\n" +
+				"preview as the board's Merge into…, then asks before it merges; without\n" +
+				"a terminal to ask in it merges nothing unless you pass --yes. It exits 1\n" +
+				"with the reason when the merge cannot be made, such as an agent still\n" +
+				"working in the source, or when the board changed since the preview.",
+			run: runMerge,
+		},
 		{name: "version", summary: "print version information", usage: "version", detail: "Print the Flashheart version, commit and agent protocol version.", run: runVersion},
 	}
 }
@@ -219,7 +234,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, deps Depe
 	if stderr == nil {
 		stderr = io.Discard
 	}
-	env := &environment{stdout: stdout, stderr: stderr, deps: deps, serve: &serveFlags{}, setup: &setupFlags{}, await: &awaitFlags{}}
+	env := &environment{stdout: stdout, stderr: stderr, deps: deps, serve: &serveFlags{}, setup: &setupFlags{}, await: &awaitFlags{}, merge: &mergeFlags{}}
 
 	name, flagArgs := splitCommand(args)
 	if name == "" && wantsHelp(flagArgs) {
@@ -254,6 +269,9 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, deps Depe
 		flags.BoolVar(&env.setup.yes, "write", false, "")
 		flags.BoolVar(&env.setup.dryRun, "dry-run", false, "")
 		flags.BoolVar(&env.setup.uninstall, "uninstall", false, "")
+	case "merge":
+		flags.BoolVar(&env.merge.yes, "yes", false, "")
+		flags.BoolVar(&env.merge.dryRun, "dry-run", false, "")
 	}
 	if err := parseInterspersed(flags, flagArgs); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -825,6 +843,12 @@ func writeCommandUsage(output io.Writer, command command) {
 		fmt.Fprintln(output, "  --yes         apply the changes without asking (--write is an older name)")
 		fmt.Fprintln(output, "  --dry-run     only show the changes; never ask or write")
 		fmt.Fprintln(output, "  --uninstall   remove Flashheart's configuration instead")
+		writeGlobalOptionLines(output)
+		return
+	case "merge":
+		fmt.Fprintln(output, "Options:")
+		fmt.Fprintln(output, "  --yes         merge without asking")
+		fmt.Fprintln(output, "  --dry-run     only show the preview; never ask or merge")
 		writeGlobalOptionLines(output)
 		return
 	case "await":

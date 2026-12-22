@@ -171,6 +171,7 @@ func archivedProjects(root interface {
 				project.Key, project.KeyDerived = parsed.Key, false
 			}
 			project.Repos = parsed.Repos
+			project.FormerKeys = parsed.FormerKeys
 		}
 		for _, tickets := range []string{path.Join(dir, "tickets"), path.Join(dir, ".archive", "tickets")} {
 			folders, _ := fs.ReadDir(fsys, tickets)
@@ -216,9 +217,11 @@ type ProjectReference struct {
 // fingerprints it; a delete is refused when it has changed.
 type ProjectDeletePlan struct {
 	Name, DisplayName, Key string
-	Tickets                int
-	References             []ProjectReference
-	Token                  string
+	// FormerKeys are retired with Key (FH-203).
+	FormerKeys []string
+	Tickets    int
+	References []ProjectReference
+	Token      string
 }
 
 // PlanProjectDelete lists what deleting an archived project would touch.
@@ -240,9 +243,9 @@ func (s *Store) PlanProjectDelete(project string) (ProjectDeletePlan, error) {
 	if archived == nil {
 		return ProjectDeletePlan{}, fmt.Errorf("archived project %q: %w", project, ErrNotFound)
 	}
-	plan := ProjectDeletePlan{Name: project, DisplayName: archived.DisplayName, Key: archived.Key, Tickets: len(archived.IDs)}
+	plan := ProjectDeletePlan{Name: project, DisplayName: archived.DisplayName, Key: archived.Key, FormerKeys: archived.FormerKeys, Tickets: len(archived.IDs)}
 	token := sha256.New()
-	fmt.Fprintf(token, "delete project %s %s %s\n", project, archived.Key, strings.Join(archived.IDs, ","))
+	fmt.Fprintf(token, "delete project %s %s %s\n", project, strings.Join(archived.Keys(), ","), strings.Join(archived.IDs, ","))
 	// The archived project is not a live one, so the scan leaves it out.
 	references, err := s.scanReferences(archived.IDs, "", token)
 	if err != nil {
@@ -310,8 +313,10 @@ func (s *Store) deleteProjectLocked(preview ProjectDeletePlan) error {
 			return err
 		}
 	}
-	if err := s.retireKey(plan.Key); err != nil {
-		return err
+	for _, key := range append([]string{plan.Key}, plan.FormerKeys...) {
+		if err := s.retireKey(key); err != nil {
+			return err
+		}
 	}
 	root, _, err := s.handle()
 	if err != nil {

@@ -53,10 +53,13 @@ type WorkstreamBrief struct {
 
 // ProjectSummary describes one project in the rail (PRJ-6).
 type ProjectSummary struct {
-	Name         string            `json:"name"`
-	DisplayName  string            `json:"displayName"`
-	Key          string            `json:"key"`
-	KeyDerived   bool              `json:"keyDerived"`
+	Name        string `json:"name"`
+	DisplayName string `json:"displayName"`
+	Key         string `json:"key"`
+	KeyDerived  bool   `json:"keyDerived"`
+	// FormerKeys are keys the project used to have; its ids may use them
+	// too (FH-203). Absent when there are none.
+	FormerKeys   []string          `json:"formerKeys,omitempty"`
 	Repos        []string          `json:"repos"`
 	Counts       map[string]int    `json:"counts"`
 	NeedsRepair  int               `json:"needsRepair"`
@@ -83,7 +86,8 @@ type ProjectsResponse struct {
 	Root        string           `json:"root"`
 	RootMissing bool             `json:"rootMissing"`
 	Projects    []ProjectSummary `json:"projects"`
-	// Runs counts every project's runs, for the band's Needs you badge.
+	// Runs counts every project's runs; NeedsYouShown is the band's Needs
+	// you plate.
 	Runs RunCountsJSON `json:"runs"`
 	// ArchivedProjects counts the projects under <root>/.archive/ (PRJ-5).
 	ArchivedProjects int `json:"archivedProjects"`
@@ -354,6 +358,10 @@ type boardAPI struct {
 	preferring *sync.RWMutex
 	// answeredBy names who answers from the board (RUN-8).
 	answeredBy string
+	// liveSessions and mergeHistory are what a project merge is given
+	// (FH-207).
+	liveSessions store.LiveSessions
+	mergeHistory store.MergeHistory
 }
 
 func (b boardAPI) register(mux *http.ServeMux) {
@@ -371,6 +379,7 @@ func (b boardAPI) register(mux *http.ServeMux) {
 	b.registerWrites(mux)
 	b.registerArchive(mux)
 	b.registerProjectArchive(mux)
+	b.registerMerge(mux)
 }
 
 // ChangesResponse is GET /api/changes?since=N: the revision once it is newer
@@ -803,8 +812,9 @@ func summaries(snapshot *index.Snapshot) []ProjectSummary {
 func summary(snapshot *index.Snapshot, project *board.Project) ProjectSummary {
 	result := ProjectSummary{
 		Name: project.Name, DisplayName: project.DisplayName, Key: project.Key, KeyDerived: project.KeyDerived,
-		Repos:  nonNil(project.Repos),
-		Counts: map[string]int{}, Warnings: nonNil(project.Warnings), LastModified: timestamp(project.LastModified),
+		FormerKeys: project.FormerKeys,
+		Repos:      nonNil(project.Repos),
+		Counts:     map[string]int{}, Warnings: nonNil(project.Warnings), LastModified: timestamp(project.LastModified),
 		Workstreams: []WorkstreamBrief{},
 		Archived:    len(project.Archived),
 		Runs:        countsJSON(snapshot.RunCounts(project.Name)),

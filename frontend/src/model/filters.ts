@@ -5,12 +5,7 @@ import { PRIORITIES } from "./tickets";
 // working shows only tickets with an agent at work (FH-42); rejected only
 // tickets in Done whose status is rejected (FH-59).
 export type StateFilter =
-  | "all"
-  | "blocked"
-  | "unblocked"
-  | "repair"
-  | "working"
-  | "rejected";
+  "all" | "blocked" | "unblocked" | "repair" | "working" | "rejected";
 
 // Choice is one filter dimension: values shown only (include, any of them)
 // and values hidden (exclude). Both empty means no filter.

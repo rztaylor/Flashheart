@@ -55,6 +55,11 @@ Flashheart tool calls, never turns, edits or permission prompts.
   `run` argument it has not seen only when it follows the grammar.
 - **Project**: from the hook payload's `cwd` (`PRJ-2`): find the git common
   directory, take its parent's basename; apply the collision rule (`PRJ-3`).
+  When neither the name nor its collision name records the repository but
+  another project's `repos` lists it (a merged project's repository,
+  `PRJ-7`), the session works in that project and nothing is created; a
+  project recording it under its own name is checked first, so the common
+  case reads one `project.yaml`.
   A bare repository (`repo.git`) names itself (`repo`); a submodule, whose
   git directory sits under its parent's `.git/modules/`, is its own
   checkout. Names are made safe for a directory (other characters become
@@ -73,7 +78,9 @@ Flashheart tool calls, never turns, edits or permission prompts.
   `git` subprocess on the hot path); detached HEAD records the short SHA.
 - Resolution results are cached per `cwd` in
   `<root>/.flashheart/cache/cwd.json` with the HEAD file's mtime as the
-  validator, so most hooks do no git work. The one exception is the
+  validator, so most hooks do no git work. The cache holds the repository
+  and its directory name, never a project, so a merge or rename of the
+  project leaves it valid. The one exception is the
   worktree check at a session's turn end and end (§4), which runs a bounded
   `git status` (and `git log` when HEAD moved) without optional locks.
 
@@ -117,6 +124,7 @@ writing.
 | `question.delivered` | whoever delivers it (§4) | `id` |
 | `comment.delivered` | whoever delivers it (§4) | `ticket`, `comment` (its id in the ticket's `activity.md`), `type` (`comment` or `change-request`), on the run it was sent to; never its text. A comment a person sent from the board is also marked `delivered` on the comment itself (FH-127) |
 | `comment.added` / `comment.edited` / `comment.deleted` | UI | `ticket`, `comment` (its id in the ticket's `activity.md`), `by: human`; `fields: [state]` on `comment.edited` when only its state changed (a change requested, resolved or reopened, FH-126); never its text (D47); `comment.deleted` when the person deleted it (FH-140) |
+| `project.merged` | UI or command line, when a project is merged into this one (`PRJ-7`, FH-206) | `source` (the merged project's name), `key` (its key, which its tickets keep); `run`, `agent`: `human`; in the target's log, at the time the merge started; never its tickets |
 
 ### Activity records
 
@@ -667,7 +675,7 @@ hook has no trust or trust with another hash (a moved binary, another
 warns when `[features] hooks = false`.
 
 The skill and the section in `AGENTS.md` are kept current as Claude
-Code's are (D53, D89): at every Codex `SessionStart` inside a git
+Code's are (D53, D96): at every Codex `SessionStart` inside a git
 repository the hook refreshes `~/.agents/skills/flashheart/` as Claude
 Code's hook refreshes its skill, then reads `$CODEX_HOME/AGENTS.md`
 (`CODEX_HOME` from the hook's environment, default `~/.codex`) and, when
@@ -675,7 +683,7 @@ it holds exactly one marked section that differs from the binary's text
 (ignoring a missing final newline), rewrites that section, begin and end
 marker lines included, atomically and through a symlink to its target,
 keeping the file's permissions. One case writes a skill that is not
-there: a marked section shows setup was run, and setups before D89 put
+there: a marked section shows setup was run, and setups before D96 put
 the whole protocol in it with no skill, so beside a section the hook
 writes a missing skill first, then shrinks the section to its pointer;
 the skill is written before the section, so a failure leaves the old
@@ -848,8 +856,8 @@ agent meets one rule for every write.
 
 **Another project's board (FH-46).** `create_ticket` and
 `update_workstream` take an optional `project` (a name, or a key the
-project owns), as `set_project_key` does; the ticket tools name their
-project by the ticket id's key. A write to another project keeps the
+project owns, current or former), as `set_project_key` does; the ticket
+tools name their project by the ticket id's key. A write to another project keeps the
 policy above: the caller is resolved from its own worktree as for any
 write (a write may start its run there, step 6), the events are recorded
 in the project written to under the caller's run, and the new ticket's
@@ -876,7 +884,7 @@ still works, attributed to `unknown`.
 | `update_workstream` | `workstream` (slug), `project?` (a name or key; default the caller's), `set?` (`title`, `goal`, `priority`, `tags`, `depends-on-workstreams`), `add_tickets?` (ids of that project's tickets, appended in order), `remove_tickets?` (ids of its tickets), `rename_to?` (a new slug, FH-158) | one write under the project lock and the workstream file's hash precondition: the fields (the title as its H1, the goal as `## Goal`; a title change keeps the slug and file name), then membership (§7.4): added tickets leave any other workstream, removed ones belong to none; then the rename (§7.4): the file moves to `workstreams/<rename_to>.md` and every ticket and workstream naming the old slug names the new one; any other field (the slug, `status`, `tickets`), an unknown workstream, ticket or dependency, a removed ticket that is not a member, a dependency that leads back to the workstream (`invalid_input` naming the cycle, `a → b → a`), a new title another of the project's workstreams has (`invalid_input`, §7.4), or a `rename_to` that is not a valid slug or that a file in `workstreams/` already has (`invalid_input`) refuses the whole call and writes nothing | the slug (the new one after a rename), the fields changed, tickets added and removed, and after a rename the old slug and the tickets rewritten; `ok workstream=<slug> changed=…` (`slug` first when renamed) |
 | `write_review` | `ticket`, `markdown` | create/replace `review.md`; local file paths in links and images are copied into `files/` and rewritten (`REV-5`) | path, copied files, warnings |
 | `attach` | `ticket`, `path`, `caption`, `kind` | copy into `files/` (`REV-1`, `REV-2`) | stored name and markdown snippet for the review |
-| `ask_human` | `ticket?`, `kind`, `text`, `options?` | `question.asked`; run → Needs you | question id; "the answer will arrive in a later prompt" (for a run the server started: "with the result of your next flashheart tool call", and that a reply in the chat does not reach the board, so the user answers there too); the `flashheart await` command for it (§7.5), with how Claude Code runs it only when the run is Claude's |
+| `ask_human` | `ticket?`, `kind`, `text`, `options?` | `question.asked`; run → Needs you; with a `ticket`, an `asked` history entry in its `activity.md` holding the question and its options (FH-190) | question id; "the answer will arrive in a later prompt" (for a run the server started: "with the result of your next flashheart tool call", and that a reply in the chat does not reach the board, so the user answers there too); the `flashheart await` command for it (§7.5), with how Claude Code runs it only when the run is Claude's |
 
 **Comments are the user's words (D47, FH-125).** People comment on a
 ticket on the board (board-format §Activity); agents never write
@@ -972,7 +980,8 @@ a ticket held by another live run (other than the caller's own session or
 subagents) fail with `claimed`.
 
 Every `ticket` argument is a ticket id (`FH-42`); the id's key names the
-project, so no `project` argument is needed: `update_ticket` and the other
+project, the one whose key or former key it is (board-format §Ticket ids),
+so no `project` argument is needed: `update_ticket` and the other
 ticket tools already work on any project's ticket. A tool that names no
 ticket (`create_ticket`, `update_workstream`, `set_project_key`,
 `list_tickets`, `board_context`) takes `project` instead. `checkpoint`
@@ -1197,7 +1206,7 @@ reminded themselves (their edits count toward their session's).
 
 ## 12. Protocol skill and instructions
 
-`SET-2` installs one skill for every agent (D89): a folder holding
+`SET-2` installs one skill for every agent (D96): a folder holding
 `SKILL.md`, a short guide every session reads when it uses the skill, and
 reference pages it names in a "Read before you…" table, read only before
 the task each covers:
@@ -1553,7 +1562,40 @@ clauses that repeat what a tool or the board shows were dropped). Nothing is
 refused that was accepted, no input, event or handoff changes shape, and
 an older agent writes the same handoff, so the version stays 2.
 
-Additive change within version 2 (D89, FH-189, 2026-10-22): the skill
+Additive change within version 2 (D89, FH-190, 2026-10-22): a question
+about a ticket is kept in the ticket's history (board-format §Activity):
+`ask_human` appends an `asked` entry, the board's answer an `answered`
+one, and `serve` records an answer in the session's chat or a session
+that ended with it open. When the entry cannot be written, `ask_human`
+still asks and its result carries one line saying so. No tool input,
+event or skill text changes, so the version stays 2.
+
+Additive change within version 2 (D91, FH-203, 2026-12-20): a project
+can list `former_keys` in `project.yaml`; the ticket tools find a ticket
+numbered under one, `project` accepts one, and the keys in use that
+`board_context` lists include them. Ids that were not found before are
+found now; no tool input, output field, event or skill text changes, so
+the version stays 2.
+
+Additive change within version 2 (D94, FH-206, 2026-12-20): merging a
+project into another (`PRJ-7`) carries its event log, sessions' activity
+state and inboxes into the target, its events and the comments in its
+inboxes renamed to the target's project, and records the new kind
+`project.merged` (§3), the human's. An answer or comment waiting for a
+session reaches it from the target as before. A reader that predates the
+kind skips it, and no tool, input or hook output changes shape, so the
+version stays 2.
+
+Additive change within version 2 (FH-211, 2026-12-20): a comment or
+change request queued before a merge in another project's inbox, naming
+the merged project, is delivered and marked delivered on its ticket in
+the project it joined, found by its id's key; a run whose `claim` named
+the merged project as `home` is shown in that project once
+`project.merged` is read; and while a merge cut short is unfinished no
+inbox of its two projects is delivered, until `serve` finishes it. No
+tool, input, event or hook output changes shape, so the version stays 2.
+
+Additive change within version 2 (D96, FH-189, 2026-10-22): the skill
 becomes a folder, a short guide and reference pages (§12), installed for
 Codex too, in `~/.agents/skills`; the global `CLAUDE.md` and `AGENTS.md`
 get a short section pointing at it, which in `AGENTS.md` replaces the
