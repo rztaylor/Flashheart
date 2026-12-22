@@ -192,6 +192,17 @@ func mcpCallAs(t *testing.T, h *harness, root, client, name string, args map[str
 // given name, and returns its text.
 func mcpCallWith(t *testing.T, deps Dependencies, root, client string, params map[string]any) string {
 	t.Helper()
+	text, failed := mcpResultWith(t, deps, root, client, params)
+	if failed {
+		t.Fatalf("mcp %s failed: %s", params["name"], text)
+	}
+	return text
+}
+
+// mcpResultWith is mcpCallWith for a call that may fail: it returns the
+// tool's text and whether it was an error.
+func mcpResultWith(t *testing.T, deps Dependencies, root, client string, params map[string]any) (string, bool) {
+	t.Helper()
 	name := params["name"]
 	call, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": params})
 	requests := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"` + client + `","version":"1"}}}` + "\n" +
@@ -218,10 +229,7 @@ func mcpCallWith(t *testing.T, deps Dependencies, root, client string, params ma
 	for _, content := range response.Result.Content {
 		text.WriteString(content.Text)
 	}
-	if response.Result.IsError {
-		t.Fatalf("mcp %s failed: %s", name, text.String())
-	}
-	return text.String()
+	return text.String(), response.Result.IsError
 }
 
 // TestHooklessSessionOverStdio drives the real mcp command as Codex without
