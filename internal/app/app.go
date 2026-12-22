@@ -16,6 +16,7 @@ import (
 	"github.com/rztaylor/flashheart/internal/events"
 	"github.com/rztaylor/flashheart/internal/hooks"
 	"github.com/rztaylor/flashheart/internal/index"
+	"github.com/rztaylor/flashheart/internal/livesessions"
 	"github.com/rztaylor/flashheart/internal/protocol"
 	"github.com/rztaylor/flashheart/internal/questionhistory"
 	"github.com/rztaylor/flashheart/internal/references"
@@ -171,9 +172,10 @@ func newRuntime(options Options, files *store.Store, settings config.Config, api
 	apiHandler := apiOverride
 	if apiHandler == nil {
 		person := settings.Answerer(user.Current)
+		runSettings := runs.SettingsFor(settings.QuietMinutes, settings.LeaseMinutes)
 		board = index.New(files, index.Options{
 			Events: events.New(files),
-			Runs:   runs.SettingsFor(settings.QuietMinutes, settings.LeaseMinutes),
+			Runs:   runSettings,
 		})
 		apiHandler = api.New(api.Options{
 			Info: api.Info{
@@ -193,6 +195,11 @@ func newRuntime(options Options, files *store.Store, settings config.Config, api
 			DoneLimit:  settings.DoneColumnLimit,
 			Stopping:   stopping.ch,
 			AnsweredBy: person,
+			// A project merge (FH-207) asks the logs who is working, as the
+			// command line does, and carries the source's history as
+			// ResumeMerge does.
+			LiveSessions: livesessions.For(files, events.New(files), runSettings, time.Now),
+			MergeHistory: events.History{Activity: hooks.CombineActivity},
 		})
 	}
 	mux := http.NewServeMux()

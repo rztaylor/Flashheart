@@ -114,6 +114,28 @@ The all scope's board icon is not a control. The summary lines:
 The header's far end holds *Archive* and, on Board and Table, **New ticket**
 (primary) (FH-39), or on Workstreams **New workstream** (primary, FH-17).
 
+**Merge into…** (FH-207, `PRJ-7`) is a project action beside *Archive
+project…*: on a project's Archive view toolbar, and on each live project's
+row of All projects' archive (*Merge <name> into another project*). It
+opens a dialog, *Merge <name> into…*, focused on its one field, *Merge
+into*, a select of the other projects with a key of their own, by name, shown as
+*Name (KEY)*. Choosing one shows *Checking the merge…*, then the store's
+preview: a sentence with the tickets (and archived tickets) and
+workstreams that move and the keys the target will own, ticket ids kept;
+*Workstreams renamed* (title: old slug becomes new slug), *Repositories
+added*, *Files that will be deleted* (the source folder's files the merge
+does not carry, in the danger colour, with a line saying to copy any
+needed first), the plan's warnings, and a muted line that the project's
+folder is removed and a merge cannot be undone. Actions: *Keep them
+apart* and the primary **Merge into <target>**. A refused plan shows *<name>
+cannot be merged into <target> now:* and each reason as a blocked note,
+with no merge button. A merge the server answers with a conflict (the
+board changed) or `merge_refused` reads the preview again, the first with
+a warning note that the board changed and the preview is up to date, and
+merges nothing; any other failure is an alert under the preview. A merge
+goes to the target's Board with the toast *Merged <source> into
+<target>.*
+
 **View toolbar** (Board and Table), one row (wrapping only on a phone): one
 button per filter, named for what it filters with no separate label, Type,
 Priority, Workstream and State, then *Clear filters* while any filter or chip

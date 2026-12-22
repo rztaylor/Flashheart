@@ -177,6 +177,11 @@ watches the root and keeps an in-memory index; the UI is optional.
   merge cut short by a crash is finished from its journal by the next
   merge or when `serve` starts, never leaving a ticket in both projects or
   in neither (`board-format.md` §Merging projects).
+  The person merges from the board (**Merge into…** on a project's
+  archive, FH-207) or the command line; agents have no merge tool. The
+  board's endpoints are `GET /api/projects/{project}/merge?target=` (the
+  preview) and `POST /api/projects/{project}/merge` with the target and
+  the preview's token.
 
 ### 6.2 Storage (`STO`)
 

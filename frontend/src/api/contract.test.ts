@@ -31,6 +31,7 @@ import {
 } from "./edit";
 import { isUploaded } from "./files";
 import { isServerInfo } from "./info";
+import { isMergePlan } from "./merge";
 import { isPreferences } from "./preferences";
 import { isRunResponse, isRuns } from "./runs";
 
@@ -184,6 +185,10 @@ const contract: Record<string, { guard: Guard; optional?: string[] }> = {
   "project-delete-plan": { guard: isProjectDeletePlan },
   "project-restored": { guard: isSaved },
   "project-deleted": { guard: isSaved },
+  "merge-preview": { guard: isMergePlan },
+  "merge-preview-refused": { guard: isMergePlan },
+  "project-merged": { guard: isSaved },
+  "error-merge-refused": { guard: isErrorBody },
   "error-not-found": { guard: isErrorBody },
   "error-conflict": { guard: isConflictBody },
   "error-confirm-blocked": { guard: isBlockedBody },

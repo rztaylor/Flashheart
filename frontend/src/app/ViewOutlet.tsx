@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { Card, Column, TicketRef } from "../api/board";
 import type { AuthenticatedFetch } from "../api/client";
+import type { MergePlan } from "../api/merge";
 import type { Preferences } from "../api/preferences";
 import { EmptyState } from "../components/EmptyState";
 import { LoadError } from "../components/LoadError";
@@ -59,6 +60,8 @@ export interface ViewOutletProps {
   onMove(card: Card, to: Column, after?: string): void;
   onNewTicket(project: string): void;
   onProjectArchived(name: string, displayName: string): void;
+  // onProjectMerged follows merging a project into another (FH-207).
+  onProjectMerged(plan: MergePlan): void;
 }
 
 // BodyProps add the Overview section a button sent the user to, which the
@@ -123,6 +126,8 @@ function ViewBody(props: BodyProps) {
             onProjectArchived={(displayName) =>
               props.onProjectArchived(current.name, displayName)
             }
+            projects={summaries}
+            onProjectMerged={props.onProjectMerged}
           />
         );
       if (ready && route.scope.kind === "all")
@@ -133,6 +138,7 @@ function ViewBody(props: BodyProps) {
             projects={summaries}
             editing={editing}
             onArchived={props.onProjectArchived}
+            onMerged={props.onProjectMerged}
             onOpenProject={(project) =>
               props.navigate({
                 scope: { kind: "project", project },

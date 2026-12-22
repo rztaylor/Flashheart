@@ -130,6 +130,9 @@ func writeStoreError(w http.ResponseWriter, err error) {
 		if conflict.Name == "delete" {
 			message = "Something this delete touches changed since you looked. Review it again."
 		}
+		if conflict.Name == "merge" {
+			message = "The board changed since this preview. Review the merge again."
+		}
 		if path.Base(conflict.Name) == board.ActivityFile {
 			message = "This ticket's comments changed since you opened them."
 		}
