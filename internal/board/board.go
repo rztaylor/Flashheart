@@ -434,8 +434,12 @@ type Project struct {
 	Name, DisplayName string
 	// Key is the ticket id prefix (KEY-1); KeyDerived means project.yaml does
 	// not set it yet.
-	Key         string
-	KeyDerived  bool
+	Key        string
+	KeyDerived bool
+	// FormerKeys are keys the project used to have (project.yaml
+	// `former_keys`, FH-203): it owns ids under them and they stay taken,
+	// but new tickets are numbered under Key alone.
+	FormerKeys  []string
 	NextID      int
 	Repos       []string
 	Tickets     []Ticket
@@ -488,7 +492,7 @@ func CheckProject(project *Project) {
 			}
 			ticket.Repair = append(ticket.Repair, fmt.Sprintf("id %s is also used by %s; give one a new id", ticket.ID, strings.Join(others, ", ")))
 		}
-		if key, _, ok := ParseID(ticket.ID); ok && project.Key != "" && key != project.Key {
+		if key, _, ok := ParseID(ticket.ID); ok && project.Key != "" && !project.HasKey(key) {
 			ticket.Warnings = append(ticket.Warnings, fmt.Sprintf("id %s uses key %s but this project's key is %s", ticket.ID, key, project.Key))
 		}
 	}
@@ -516,6 +520,24 @@ func (p Project) OwnsIDs() bool {
 	return len(p.Tickets) > 0 || len(p.Archived) > 0 || len(p.Retired) > 0
 }
 
+// HasKey reports whether key is the project's key or one of its former
+// keys (FH-203).
+func (p Project) HasKey(key string) bool {
+	return key != "" && (key == p.Key || slices.Contains(p.FormerKeys, key))
+}
+
+// HasKeyOf reports whether ticket id is numbered under one of the project's
+// keys, current or former: whether the id can be the project's.
+func (p Project) HasKeyOf(id string) bool {
+	key, _, ok := ParseID(id)
+	return ok && p.HasKey(key)
+}
+
+// Keys lists the project's key and then its former keys.
+func (p Project) Keys() []string {
+	return append([]string{p.Key}, p.FormerKeys...)
+}
+
 // CheckKeys warns on projects that share a key, which makes ids ambiguous. A
 // derived key on a project with no tickets is only a suggestion and is
 // skipped.
@@ -525,21 +547,25 @@ func CheckKeys(b *Board) {
 		if project.KeyDerived && !project.OwnsIDs() {
 			continue
 		}
-		owners[project.Key] = append(owners[project.Key], project.Name)
+		for _, key := range project.Keys() {
+			owners[key] = append(owners[key], project.Name)
+		}
 	}
 	for index := range b.Projects {
 		project := &b.Projects[index]
 		if project.KeyDerived && !project.OwnsIDs() {
 			continue
 		}
-		var others []string
-		for _, name := range owners[project.Key] {
-			if name != project.Name {
-				others = append(others, name)
+		for _, key := range project.Keys() {
+			var others []string
+			for _, name := range owners[key] {
+				if name != project.Name {
+					others = append(others, name)
+				}
 			}
-		}
-		if len(others) > 0 {
-			project.Warnings = append(project.Warnings, fmt.Sprintf("key %s is also used by %s; set a unique key in project.yaml", project.Key, strings.Join(others, ", ")))
+			if len(others) > 0 {
+				project.Warnings = append(project.Warnings, fmt.Sprintf("key %s is also used by %s; set a unique key in project.yaml", key, strings.Join(others, ", ")))
+			}
 		}
 	}
 }

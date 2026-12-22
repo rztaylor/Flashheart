@@ -54,6 +54,9 @@ type shared struct {
 	// wrote there (WroteLast).
 	writtenMu sync.Mutex
 	written   map[string]string
+	// mergeFault, set by tests, is called at each point of a merge
+	// (merge.go); an error stops the merge there, as a crash would.
+	mergeFault func(point string) error
 }
 
 // New returns a store that opens the root on first use and keeps trying
@@ -485,6 +488,8 @@ func readProject(root *os.Root, fsys fs.FS, name string) (board.Project, []strin
 	slices.Sort(project.Archived)
 	project.Archived = slices.Compact(project.Archived)
 
+	// Only the current key numbers new tickets; ids under a former key do
+	// not move next_id (FH-203).
 	highest := 0
 	for _, id := range slices.Concat(project.Archived, project.Retired, ticketIDs(project.Tickets)) {
 		if key, number, ok := board.ParseID(id); ok && key == project.Key && number > highest {
@@ -528,6 +533,7 @@ func (r *reader) readProjectFile(project *board.Project) {
 	}
 	project.Repos = parsed.Repos
 	project.Retired = parsed.Retired
+	project.FormerKeys = parsed.FormerKeys
 	project.EnforceHandoff = parsed.Settings.EnforceHandoff
 	r.readProjectImage(project, parsed.Image)
 	if parsed.Key != "" {

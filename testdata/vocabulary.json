@@ -109,6 +109,7 @@
     "invalid_input",
     "key_fixed",
     "key_taken",
+    "merge_refused",
     "method_not_allowed",
     "needs_repair",
     "not_found",

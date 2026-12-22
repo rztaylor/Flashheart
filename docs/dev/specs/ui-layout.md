@@ -46,15 +46,27 @@ no project name.
 
 **Settings** (FH-149): an icon button named *Settings* (its name also its
 tooltip), at every width and on every screen under the band, the ticket
-page included. It opens a menu below it, aligned to its right edge and
-never wider than the screen, holding the app-wide settings: the theme
-choice (System, Light, Dark; `CFG-2`), which applies at once and is saved
-with the other preferences, so the menu stays open; the board root (cut
-from the start, the whole path in its tooltip); and the version line
-(version and agent protocol, once the server has answered). It is a
-disclosure like the toolbar's menus: Enter or Space opens it, Escape, a
-click outside or tabbing away closes it, and Escape returns focus to the
-gear. Per-view settings (Show columns, Colour by, Density) stay in the
+page included. It opens a menu below it (FH-223), aligned to its right
+edge and never wider than the screen:
+
+- **Theme**, showing the current choice, opens a submenu of System, Light
+  and Dark (`CFG-2`) with the current one checked, beside the item, or
+  below it on a phone. A choice applies at once and is saved with the
+  other preferences, and the menu stays open to show it.
+- **Merge project into…** and **Archive project…** open that action's
+  dialog for the project on screen: the scope's, or the one whose ticket or
+  workstream page is open. On All projects a dialog first asks which
+  (*Merge which project?*, *Archive which project?*), the projects by
+  name; choosing one goes on. Both are disabled while no project is on the
+  board.
+- **About Flashheart** opens a dialog with the version, build (commit, and
+  the date when the binary has one), agent protocol and board root in full.
+
+It is an ARIA menu button: opening focuses the first item; the arrow keys,
+Home and End move; Enter or Space chooses; either side arrow opens the
+submenu and returns from it; Escape closes the submenu, then the menu, back
+on the gear; a click outside or Tab closes it. A dialog opened from it
+returns focus to the gear. Per-view settings (Show columns, Colour by, Density) stay in the
 Board's View options.
 
 **Rail** (4rem at every width from 48rem, ticket open or not, with no
@@ -82,7 +94,8 @@ count and sums them (*All projects (3 projects): 64 tickets, …, 2 need
 you*). Project names,
 route bars and the other counts are not shown as text; the All projects
 Overview's Projects list (§5) shows them side by side. The rail has no
-footer: the theme, board root and version are in the band's Settings menu.
+footer: the theme, and About with the board root and version, are in the
+band's Settings menu.
 Below 48rem the rail hides and a control row with Project and Column
 pickers takes its place.
 
@@ -91,7 +104,7 @@ and the project's display name set as the page title (*All projects* with
 the board icon in the all scope), then one quiet summary line for the view.
 In a project scope the badge is a button, **Project image: FH** (its name
 also its tooltip), the one place the project's image is managed (FH-151):
-it opens a menu below it, a disclosure like the Settings gear (Enter or
+it opens a panel below it, a disclosure like the toolbar's menus (Enter or
 Space, Escape back to the badge, a click outside or tabbing away), with a
 line saying what the badge shows, **Choose image…** (a JPEG or PNG from the
 system picker) or, once there is one, **Replace image…** and **Remove
@@ -113,6 +126,28 @@ The all scope's board icon is not a control. The summary lines:
 
 The header's far end holds *Archive* and, on Board and Table, **New ticket**
 (primary) (FH-39), or on Workstreams **New workstream** (primary, FH-17).
+
+**Merge into…** (FH-207, `PRJ-7`) is a project action beside archiving: in
+the band's Settings menu (FH-223), and on each live project's row of All
+projects' archive (*Merge <name> into…*). It
+opens a dialog, *Merge <name> into…*, focused on its one field, *Merge
+into*, a select of the other projects with a key of their own, by name, shown as
+*Name (KEY)*. Choosing one shows *Checking the merge…*, then the store's
+preview: a sentence with the tickets (and archived tickets) and
+workstreams that move and the keys the target will own, ticket ids kept;
+*Workstreams renamed* (title: old slug becomes new slug), *Repositories
+added*, a line when the target takes the source's badge picture, *Files
+kept* (the source folder's other files, with a line naming the folder
+they move to; FH-222), the plan's warnings, and a muted line that the project's
+folder is removed and a merge cannot be undone. Actions: *Keep them
+apart* and the primary **Merge into <target>**. A refused plan shows *<name>
+cannot be merged into <target> now:* and each reason as a blocked note,
+with no merge button. A merge the server answers with a conflict (the
+board changed) or `merge_refused` reads the preview again, the first with
+a warning note that the board changed and the preview is up to date, and
+merges nothing; any other failure is an alert under the preview. A merge
+goes to the target's Board with the toast *Merged <source> into
+<target>.*
 
 **View toolbar** (Board and Table), one row (wrapping only on a phone): one
 button per filter, named for what it filters with no separate label, Type,
@@ -627,7 +662,10 @@ id a separate link.
   the trunk keeps to the top track.
   **Tracks touch only at shared stations** (FH-200, D90): two tracks may
   run together only where they leave the same station or lead into the
-  same one. Every track that changes rows in a gap has its own vertical
+  same one. Tracks that leave the same station on the same row share one
+  vertical **trunk** in the gap and branch off it at each row they reach,
+  and tracks that enter the same station on the same row merge onto one
+  trunk (FH-201). Every other track that changes rows in a gap has its own vertical
   lane there, 20 px apart, and the gap widens to fit them; a long run
   along an empty row is not shared with an unrelated one. Lanes are
   ordered so that a track leaves a row before an unrelated one reaches

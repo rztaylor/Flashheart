@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/rztaylor/flashheart/internal/events"
 	"github.com/rztaylor/flashheart/internal/runs"
@@ -329,5 +330,40 @@ func TestAMultiFileEditIsOneToolUse(t *testing.T) {
 	}
 	if run := set.Get("fake:s1"); run.Tools != 2 || run.Edits != 3 || !slices.Equal(run.Files, []string{"src/c.ts", "src/b.ts", "src/a.ts"}) {
 		t.Fatalf("run: tools %d edits %d files %v", run.Tools, run.Edits, run.Files)
+	}
+}
+
+// A session with activity state in both projects of a merge keeps both
+// (FH-206): every run of either, the later state of a run in both, and
+// the target's claim reminder, else the source's. Combining again with
+// the same source changes nothing.
+func TestCombineActivityKeepsBothProjectsState(t *testing.T) {
+	t.Parallel()
+
+	early, late := now.Add(-time.Hour), now
+	target := (&sessionState{Runs: map[string]*runState{
+		"claude:s1":         {Last: early, Tools: 1},
+		"claude:s1/agent-1": {Last: late, Tools: 2},
+	}}).encode()
+	source := (&sessionState{Claim: "asked", Runs: map[string]*runState{
+		"claude:s1":         {Last: late, Tools: 5, Paths: []string{"a.go"}},
+		"claude:s1/agent-1": {Last: early, Tools: 9},
+		"claude:s1/agent-2": {Last: early, Failed: 1},
+	}}).encode()
+	combined, err := CombineActivity(target, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := decodeState(combined)
+	if len(state.Runs) != 3 || state.Runs["claude:s1"].Tools != 5 || state.Runs["claude:s1/agent-1"].Tools != 2 ||
+		state.Runs["claude:s1/agent-2"].Failed != 1 || state.Claim != "asked" {
+		t.Errorf("combined = %s", combined)
+	}
+	if again, err := CombineActivity(combined, source); err != nil || string(again) != string(combined) {
+		t.Errorf("combined again = %s, %v", again, err)
+	}
+	// Nothing in either leaves the target's file as it was.
+	if kept, err := CombineActivity([]byte("{}"), []byte("{}")); err != nil || string(kept) != "{}" {
+		t.Errorf("kept = %s, %v", kept, err)
 	}
 }

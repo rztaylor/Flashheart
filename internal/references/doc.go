@@ -9,7 +9,7 @@
 // the content-hash precondition. A synced board's edits look like the
 // user's own, so a file is copied only from a checkout of the project's
 // repository, found on disk with gitinfo and matched with
-// store.FindProject, outside .git and not ignored by git, which it asks
+// store.NamedProject, outside .git and not ignored by git, which it asks
 // with `git check-ignore` (SEC-6). A link that cannot be copied stays as it
 // is and is logged once.
 //

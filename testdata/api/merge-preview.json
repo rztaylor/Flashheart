@@ -1,0 +1,50 @@
+{
+  "route": "GET /api/projects/{project}/merge",
+  "request": "GET /api/projects/delta/merge?target=alpha",
+  "status": 200,
+  "body": {
+    "source": "delta",
+    "target": "alpha",
+    "sourceDisplayName": "Delta",
+    "targetDisplayName": "Alpha",
+    "sourceKey": "DE",
+    "targetKey": "AL",
+    "liveTickets": 1,
+    "archivedTickets": 0,
+    "tickets": [
+      {
+        "id": "DE-1",
+        "title": "Start",
+        "archived": false
+      }
+    ],
+    "workstreams": [
+      {
+        "slug": "board-ui",
+        "newSlug": "de-board-ui",
+        "title": "Board UI"
+      }
+    ],
+    "repos": [
+      "/Users/example/src/delta"
+    ],
+    "formerKeys": [
+      "DE"
+    ],
+    "keys": [
+      "AL",
+      "ALF",
+      "DE"
+    ],
+    "image": "",
+    "kept": [
+      "notes.txt"
+    ],
+    "keptIn": ".flashheart/merged/delta",
+    "warnings": [
+      "workstream \"Board UI\" is in both projects (board-ui in delta, board-ui in alpha); retitle one afterwards to tell them apart"
+    ],
+    "refusals": [],
+    "token": "hash-01"
+  }
+}

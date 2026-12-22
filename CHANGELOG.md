@@ -6,13 +6,78 @@ All notable changes to this project are documented here. The project follows
 
 ## Unreleased
 
+### Added
+
+- **A project can own tickets numbered under a key it used to have.**
+  List the old keys as `former_keys` in the project's `project.yaml`:
+  its tickets keep their ids, show no key warning, and open, move,
+  archive, restore and take attachments as usual, from the board and
+  from agents. New tickets use the current key, and no other project can
+  take a former key. This is the groundwork for merging one project into
+  another (FH-203).
+
+- **See what merging one project into another would do.** A preview
+  lists the tickets (live and archived) and workstreams that would move,
+  workstreams renamed because the other project already has their name,
+  the repositories added and the keys the project keeps, and says why a
+  merge cannot be made, such as an agent still working in the project.
+  The merge goes ahead only if nothing it showed has changed since
+  (FH-204).
+- **Merge one project into another, keeping its ticket ids.** Every
+  ticket, live and archived, moves with its history, comments, review
+  and attachments; workstreams move too, renamed where the other project
+  already has the name. The project keeps the merged project's key, so
+  its tickets keep their ids and dependencies on them from other projects
+  still work. A merge cut short by a crash finishes the next time
+  Flashheart serves the board (FH-205). The board and command line
+  controls follow.
+- **A merge keeps the merged project's history and waiting answers.**
+  Its activity history joins the other project's in time order, and
+  answers and comments an agent session had not picked up yet reach it
+  with its next prompt from the project it joined. The merge itself is
+  recorded in the project's history (FH-206).
+- **Merge a project into another from the board.** *Merge project into…*
+  in the menu behind the cog, or its row in All projects' archive, asks which
+  project to merge it into, shows the preview or why the merge cannot be
+  made, and merges on confirm, then opens the project it joined. If the
+  board changed after the preview, the dialog shows the new preview
+  instead of merging (FH-207).
+- **Merge projects from the command line.** `flashheart merge <source>
+  <target>` prints the same preview as the board and asks before it
+  merges; `--dry-run` only shows the preview, and `--yes` merges without
+  asking, for scripts. Name each project by its folder or its key. When
+  the merge cannot be made, or there is no terminal to ask in and no
+  `--yes`, it says why and exits 1 without changing anything (FH-208).
+- **A merge deletes none of your own files.** The merged project's badge
+  picture goes to the project it joined if that has none. Notes and any
+  other files you put in its folder are kept in `.flashheart/merged` in
+  the board folder, and the preview lists them (FH-222).
+
 ### Changed
 
+- **The cog opens a menu.** It has Theme (System, Light, Dark), *Merge
+  project into…*, *Archive project…* and *About Flashheart*, which shows
+  the version, build, agent protocol and board root. Merge and archive act
+  on the project you are viewing, or ask which on All projects. *Archive
+  project…* is no longer in a project's Archive view (FH-223).
 - **Building Flashheart now needs Go 1.27.4 or later.** The release
   binaries are built with it too.
 
 ### Fixed
 
+- **Agents in a merged project's repository record work in the project
+  it joined.** After a merge, the next session in the merged project's
+  repository used to start a new, empty project with the old name; its
+  activity, claims and new tickets now go to the project it was merged
+  into. Any repository listed in a project's settings is found the same
+  way (FH-210).
+- **Comments queued in other projects follow a merged project.** A
+  comment on one of a merged project's tickets that was waiting for a
+  session homed in another project now reaches it and shows as delivered
+  on the ticket where it is now, and a session that worked in the merged
+  project shows the project it joined. While a merge cut short by a crash
+  is unfinished, its two projects' waiting answers and comments are held
+  until it is finished, so none is shown twice (FH-211).
 - **Workstream tracks no longer look joined where they only cross.**
   Tracks to different tickets used to share one line between columns, so
   a ticket could look as if it waited for everything beside its real
@@ -20,7 +85,10 @@ All notable changes to this project are documented here. The project follows
   ticket they share, and a track passing across another is drawn as a
   bridge. A link that a longer chain of tickets already implies is no
   longer drawn. Track is never dotted any more: a ticket on hold shows
-  the no-entry sign instead (FH-200).
+  the no-entry sign instead (FH-200). A ticket that feeds several tickets
+  stacked in the next column, or several that feed one, now branches
+  off or merges onto a single trunk instead of a ladder of parallel
+  lines (FH-201).
 
 ## [0.5.0] - 2026-10-24
 

@@ -402,3 +402,46 @@ func mustRequest(t *testing.T, method, path string) *http.Request {
 	}
 	return request
 }
+
+// Serving finishes a project merge an earlier process left unfinished,
+// before the board is read (FH-205).
+func TestRunFinishesAnUnfinishedMerge(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join(t.TempDir(), "board")
+	if err := os.CopyFS(root, os.DirFS(sampleRoot(t))); err != nil {
+		t.Fatal(err)
+	}
+	// Everything but removing the (already gone) source was done.
+	journal := `{"version": 1, "source": "gone", "target": "beta", "sourceKey": "GO", "started": "2026-10-05T14:12:09Z",
+"done": ["renames", "project", "tickets", "workstreams", "preferences"]}`
+	if err := os.WriteFile(filepath.Join(root, ".flashheart", "merge.json"), []byte(journal), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	launched := make(chan Launched, 1)
+	done := make(chan error, 1)
+	var stderr strings.Builder
+	go func() {
+		done <- Run(ctx, Options{
+			Root:     root,
+			Stderr:   &stderr,
+			Opener:   singleserve.BrowserOpenerFunc(func(context.Context, string) error { return nil }),
+			Launched: func(l Launched) { launched <- l },
+		})
+	}()
+	waitLaunched(t, launched, done)
+	cancel()
+	if err := <-done; err != nil {
+		t.Errorf("Run() = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, ".flashheart", "merge.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("journal: %v (stderr %q)", err, stderr.String())
+	}
+	// The history steps this journal predates ran too: the merge is
+	// recorded in the target's log (FH-206).
+	if log, err := os.ReadFile(filepath.Join(root, "beta", ".flashheart", "events", "2026-10-05.jsonl")); err != nil || !strings.Contains(string(log), `"kind":"project.merged"`) {
+		t.Errorf("beta's log = %s, %v", log, err)
+	}
+}

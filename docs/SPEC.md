@@ -126,6 +126,10 @@ watches the root and keeps an in-memory index; the UI is optional.
   project warning and the key shows. When a second, different repository
   path would map to an existing name, the new one becomes
   `<name>-<first 6 hex of sha256(path)>` and both are shown with their paths.
+  A repository that neither name records but another project's `repos`
+  lists belongs to that project, so a merged project's repositories map
+  to the project they joined (`PRJ-7`, FH-210); copying linked files still
+  trusts only the names (`SEC-6`).
 - `PRJ-4` Agent activity outside any git repository belongs to no project
   and is not recorded: hooks write nothing and print nothing, MCP read tools
   report that there is no current project, and MCP tools that need the
@@ -149,6 +153,41 @@ watches the root and keeps an in-memory index; the UI is optional.
   **Needs you** count, sorted by most recent activity; **All projects** shows
   every project's tickets and runs together. A project's Needs you count is
   what the Needs you filter shows for it (`VIEW-2`, FH-186).
+- `PRJ-7` A live project can be merged into another live project with a
+  key of its own: its tickets, live and archived, and its workstreams join
+  the target keeping their ids, and the target owns the source's keys as
+  former keys (`KEY-1`, FH-203). Before anything moves, a preview lists
+  the tickets that move, workstreams renamed because the target has their
+  slug (`<source key in lower case>-<slug>`), repositories added and the
+  keys the target will own, and refuses with a reason when the projects
+  are the same, either is missing or archived, the target has no key, a
+  live session works in the source or holds a claim on one of its
+  tickets, or an id would exist twice. The merge is made only with the
+  preview's token, refused once either project has changed what the
+  preview showed. The merge moves every ticket folder (history, comments,
+  review and files included), renames clashing workstreams with every
+  reference to them, adds the source's keys, repositories and retired ids
+  to the target's `project.yaml`, moves its UI preferences, carries its
+  event log (merged into the target's by time), sessions' activity and
+  undelivered answers and comments, which reach their sessions from the
+  target, records the merge in the target's log, gives the target the
+  source's badge image when it has none, keeps every other file of the
+  person's in `<root>/.flashheart/merged/<source>/` (FH-222) and removes
+  the source folder; other projects' `depends-on` entries stay and resolve.
+  Agents in the source's repositories then record in the target (`PRJ-3`).
+  A
+  merge cut short by a crash is finished from its journal by the next
+  merge or when `serve` starts, never leaving a ticket in both projects or
+  in neither (`board-format.md` §Merging projects).
+  The person merges from the board (**Merge project into…** in the
+  Settings menu, FH-223, or on its row in All projects' archive, FH-207) or the command line (`flashheart merge <source>
+  <target>`, FH-208: the same preview, then a `[y/N]` question; `--dry-run`
+  only shows it, `--yes` skips the question, and with no terminal and no
+  `--yes` it merges nothing; a refusal goes to stderr with exit 1;
+  projects by folder name, key or former key in any case); agents have no merge tool. The
+  board's endpoints are `GET /api/projects/{project}/merge?target=` (the
+  preview) and `POST /api/projects/{project}/merge` with the target and
+  the preview's token.
 
 ### 6.2 Storage (`STO`)
 
@@ -240,6 +279,11 @@ Full format: `docs/dev/specs/board-format.md`.
   the keys in use. Archived projects keep their keys, and a permanently
   deleted project's key is retired (`<root>/.flashheart/retired.yaml`), so
   no other project takes it and its ids are never reused.
+- `KEY-6` A project can own ids under keys it used to have (`former_keys`
+  in `project.yaml`, D91), so a project merged into another keeps its
+  tickets' ids. Every lookup by id, on the board and through the MCP
+  tools, accepts a former key as well as the current one; new tickets
+  use the current key; a former key stays taken like a key (`KEY-5`).
 
 ### 6.4 Views (`VIEW`)
 
@@ -890,7 +934,7 @@ Tool contracts: `docs/dev/specs/agent-protocol.md` §7.
 ### 6.14 CLI (`CLI`)
 
 - `CLI-1` Commands: `serve` (default), `mcp`, `hook`, `await`, `setup`,
-  `doctor`, `version`. Global `--root`. `--help` on every command.
+  `doctor`, `merge`, `version`. Global `--root`. `--help` on every command.
 - `CLI-2` Normal startup prints nothing but errors; `--debug` adds the
   listener address and (with `--foreground`) lifecycle summaries, never
   credentials.
@@ -959,7 +1003,8 @@ Pop in light and Night Service, in black and neutral charcoal, in dark
   Needs you filter shows, `VIEW-2`) and **All
   projects**; top bar with view switcher (Overview · Workstreams · Table ·
   Board), search, filters, density, virtual-column toggles; quiet backend
-  status, a Settings gear (theme, board root, version) and Quit.
+  status, a Settings gear (theme, merge or archive a project, About with
+  the version and board root) and Quit.
 - **Board**: columns, cards, live badges; card panel slides over from the
   right and keeps the board visible.
 - **Overview**: the pipeline of the board's columns and their counts, then

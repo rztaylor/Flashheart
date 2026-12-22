@@ -14,6 +14,7 @@ import { expect, test } from "@playwright/test";
 import { writeDemoBoard } from "./demo-board.mjs";
 import {
   card,
+  chooseTheme,
   column,
   expectConnected,
   expectNoAxeViolations,
@@ -818,9 +819,11 @@ test("projects archive, restore and delete for good", async () => {
   ).toBeVisible();
   await expect(rail.getByRole("button", { name: /beta/ })).toBeVisible();
 
-  // Archive alpha from its own archive; its tickets no longer block beta.
-  await open(page, "#/p/alpha/archive");
-  await page.getByRole("button", { name: "Archive project…" }).click();
+  // Archive alpha from the Settings menu; its tickets no longer block beta.
+  await open(page, "#/p/alpha/board");
+  await (await settingsMenu(page))
+    .getByRole("menuitem", { name: "Archive project…" })
+    .click();
   await page
     .getByRole("dialog", { name: "Archive Alpha?" })
     .getByRole("button", { name: "Archive project" })
@@ -1115,23 +1118,19 @@ test("a preference changed just before a reload is saved (FH-48)", async () => {
 
 test("the theme choice is saved", async () => {
   await open(page, "#/p/flashheart/board");
-  const theme = (await settingsMenu(page)).getByRole("group", {
-    name: "Theme",
-  });
-  await theme.getByText("Dark", { exact: true }).click();
+  await chooseTheme(page, "Dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect
     .poll(() =>
       readFile(join(sandbox.root, ".flashheart", "config.yaml"), "utf8"),
     )
     .toContain("theme: dark");
-  await theme.getByText("System", { exact: true }).click();
+  await chooseTheme(page, "System");
   await expect
     .poll(() =>
       readFile(join(sandbox.root, ".flashheart", "config.yaml"), "utf8"),
     )
     .toContain("theme: system");
-  await page.keyboard.press("Escape");
 });
 
 test("the Backlog column can be hidden from View options (FH-41)", async () => {
@@ -1221,10 +1220,7 @@ test("switching theme keeps the view, filters, open ticket and scroll", async ()
       .getByRole("heading")
       .evaluateAll((nodes) => nodes.map((node) => node.textContent));
   const lightOutline = await outline();
-  const theme = (await settingsMenu(page)).getByRole("group", {
-    name: "Theme",
-  });
-  await theme.getByText("Dark", { exact: true }).click();
+  await chooseTheme(page, "Dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(page.url()).toBe(url);
   await expect(filterButton(page, "Priority")).toHaveAccessibleName(
@@ -1235,7 +1231,7 @@ test("switching theme keeps the view, filters, open ticket and scroll", async ()
   ).toBeVisible();
   expect(await scroller.evaluate((element) => element.scrollTop)).toBe(before);
   expect(await outline()).toEqual(lightOutline);
-  await theme.getByText("System", { exact: true }).click();
+  await chooseTheme(page, "System");
   await page.getByRole("button", { name: "Clear filters" }).click();
 });
 

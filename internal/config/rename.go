@@ -48,3 +48,48 @@ func renameIn(values []string, from, to string) ([]string, bool) {
 	}
 	return out, true
 }
+
+// MergeProject returns the preferences with project source's moved to
+// target, its workstreams named as renames says (FH-205): its expanded
+// finished workstreams join target's list, its filter scope becomes
+// target's only when target has none (a scope the person made for the
+// target is theirs), and source's own entries go. All projects' choices
+// stay. changed reports whether anything moved; u itself is left as it
+// was.
+func (u UI) MergeProject(source, target string, renames map[string]string) (next UI, changed bool) {
+	next = u
+	rename := func(values []string) []string {
+		out := make([]string, 0, len(values))
+		for _, value := range values {
+			if to, ok := renames[value]; ok {
+				value = to
+			}
+			if !slices.Contains(out, value) {
+				out = append(out, value)
+			}
+		}
+		return out
+	}
+	if scope, ok := u.Scopes[source]; ok {
+		next.Scopes = maps.Clone(u.Scopes)
+		delete(next.Scopes, source)
+		if _, taken := next.Scopes[target]; !taken {
+			scope.Workstream = Choice{Include: rename(scope.Workstream.Include), Exclude: rename(scope.Workstream.Exclude)}
+			next.Scopes[target] = scope
+		}
+		changed = true
+	}
+	if expanded, ok := u.ExpandedWorkstreams[source]; ok {
+		next.ExpandedWorkstreams = maps.Clone(u.ExpandedWorkstreams)
+		delete(next.ExpandedWorkstreams, source)
+		merged := slices.Clone(u.ExpandedWorkstreams[target])
+		for _, slug := range rename(expanded) {
+			if !slices.Contains(merged, slug) {
+				merged = append(merged, slug)
+			}
+		}
+		next.ExpandedWorkstreams[target] = merged
+		changed = true
+	}
+	return next, changed
+}

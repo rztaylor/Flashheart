@@ -130,6 +130,9 @@ func writeStoreError(w http.ResponseWriter, err error) {
 		if conflict.Name == "delete" {
 			message = "Something this delete touches changed since you looked. Review it again."
 		}
+		if conflict.Name == "merge" {
+			message = "The board changed since this preview. Review the merge again."
+		}
 		if path.Base(conflict.Name) == board.ActivityFile {
 			message = "This ticket's comments changed since you opened them."
 		}
@@ -531,13 +534,12 @@ func (b boardAPI) unarchive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
-	key, _, ok := board.ParseID(id)
-	if !ok || !snapshot.Archived(id) {
+	if _, _, ok := board.ParseID(id); !ok || !snapshot.Archived(id) {
 		writeError(w, http.StatusNotFound, "not_found", fmt.Sprintf("No archived ticket %s", id))
 		return
 	}
 	for _, project := range snapshot.Board.Projects {
-		if project.Key == key && slices.Contains(project.Archived, id) {
+		if project.HasKeyOf(id) && slices.Contains(project.Archived, id) {
 			if err := writer.Unarchive(project.Name, id); err != nil {
 				writeStoreError(w, err)
 				return

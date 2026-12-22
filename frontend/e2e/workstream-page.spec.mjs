@@ -5,13 +5,13 @@ import { expect, test } from "@playwright/test";
 import { callTool } from "./agent-runs.mjs";
 import { writeDemoBoard } from "./demo-board.mjs";
 import {
+  chooseTheme,
   expectNoAxeViolations,
   filterButton,
   filterMenu,
   launch,
   makeSandbox,
   open,
-  settingsMenu,
   shot,
   stopIfRunning,
   viewOption,
@@ -539,17 +539,13 @@ test("an agent's rename while the board is open keeps the saved filter on the ne
 
   // The tab's next saves keep the new slug: a theme, then a filter of
   // this project, whose open filters followed the rename.
-  const theme = (await settingsMenu(page)).getByRole("group", {
-    name: "Theme",
-  });
-  await theme.getByText("Dark", { exact: true }).click();
+  await chooseTheme(page, "Dark");
   await expect.poll(read).toContain("theme: dark");
   let saved = await read();
   expect(saved).toMatch(hidesNew);
   expect(saved).toContain("colour_by: priority");
-  await theme.getByText("System", { exact: true }).click();
+  await chooseTheme(page, "System");
   await expect.poll(read).toContain("theme: system");
-  await page.keyboard.press("Escape");
   const types = await filterMenu(page, "Type");
   await types.getByRole("button", { name: "bug", exact: true }).click();
   await page.keyboard.press("Escape");

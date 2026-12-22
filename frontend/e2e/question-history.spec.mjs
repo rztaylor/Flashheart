@@ -128,7 +128,9 @@ test("a question and its answer stay in the ticket's history after the run leave
   await question.getByRole("button", { name: "Keep it" }).click();
   await question.getByRole("button", { name: "Send answer" }).click();
   await expect(panel.getByText(/Answer \(Robin\): "Keep it"/)).toBeVisible();
-  expect(await readActivity()).toContain("  answer: Keep it");
+  // The board shows the answer from the event log, which is written just
+  // before the ticket's history.
+  await expect.poll(readActivity).toContain("  answer: Keep it");
 
   // A second question is answered in the session's own chat; serve keeps
   // that in the history too.

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"slices"
@@ -17,9 +18,12 @@ import (
 type projectFile struct {
 	Name string
 	// Key is a valid key (board.ValidKey), or "" when there is none.
-	Key    string
-	NextID int
-	Repos  []string
+	Key string
+	// FormerKeys are valid keys the project used to have (FH-203), not
+	// repeated and not Key.
+	FormerKeys []string
+	NextID     int
+	Repos      []string
 	// Retired lists permanently deleted ticket ids (EDIT-8).
 	Retired []string
 	// Settings are per-project overrides of config.yaml (CFG-1).
@@ -110,6 +114,18 @@ func parseProjectFile(project string, data []byte) projectFile {
 			f.Warnings = append(f.Warnings, fmt.Sprintf("key %q in project.yaml is not 2–10 uppercase letters or digits starting with a letter; using %s", key, board.DeriveKey(project)))
 		}
 	}
+	for _, former := range list("former_keys") {
+		switch {
+		case !board.ValidKey(former):
+			f.Warnings = append(f.Warnings, fmt.Sprintf("former key %q in project.yaml is not 2–10 uppercase letters or digits starting with a letter; it is ignored", former))
+		case slices.Contains(f.FormerKeys, former):
+			f.Warnings = append(f.Warnings, fmt.Sprintf("former key %s is listed twice in project.yaml", former))
+		case former == f.Key:
+			f.Warnings = append(f.Warnings, fmt.Sprintf("former key %s is the project's key; it is ignored", former))
+		default:
+			f.FormerKeys = append(f.FormerKeys, former)
+		}
+	}
 	return f
 }
 
@@ -126,7 +142,7 @@ func addToProjectList(project string, data []byte, field, item string) ([]byte, 
 	if !f.readable(field) {
 		return nil, fmt.Errorf("%s/project.yaml: %w: %s", project, mdfile.ErrBrokenFrontmatter, strings.Join(f.Warnings, "; "))
 	}
-	items := map[string][]string{"repos": f.Repos, "retired": f.Retired}[field]
+	items := map[string][]string{"repos": f.Repos, "retired": f.Retired, "former_keys": f.FormerKeys}[field]
 	if slices.Contains(items, item) {
 		return data, nil
 	}
@@ -145,4 +161,35 @@ func (s *Store) ProjectFileKey(project string) string {
 		return ""
 	}
 	return parseProjectFile(project, data).Key
+}
+
+// TicketProject returns the live project that holds ticket id, which a
+// file written earlier names as project's: project while it is a live
+// project, else the one whose project.yaml records id's key as its key or
+// a former key. A merged project's tickets keep their ids in the project
+// it joined (PRJ-7), so an entry naming the merged project, such as one
+// waiting in another project's inbox (FH-211), finds its ticket there.
+// It is ErrNotFound when no live project numbers id.
+func (s *Store) TicketProject(project, id string) (string, error) {
+	if err := s.checkProject(project); !errors.Is(err, ErrNotFound) {
+		return project, err
+	}
+	key, _, ok := board.ParseID(id)
+	if !ok {
+		return "", fmt.Errorf("ticket %q: %w", id, ErrInvalidName)
+	}
+	names, err := s.Projects()
+	if err != nil {
+		return "", err
+	}
+	for _, name := range names {
+		data, err := s.ReadFile(path.Join(name, "project.yaml"))
+		if err != nil {
+			continue
+		}
+		if file := parseProjectFile(name, data); file.Key == key || slices.Contains(file.FormerKeys, key) {
+			return name, nil
+		}
+	}
+	return "", fmt.Errorf("project %q of ticket %s: %w", project, id, ErrNotFound)
 }

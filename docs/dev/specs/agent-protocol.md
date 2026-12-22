@@ -55,6 +55,11 @@ Flashheart tool calls, never turns, edits or permission prompts.
   `run` argument it has not seen only when it follows the grammar.
 - **Project**: from the hook payload's `cwd` (`PRJ-2`): find the git common
   directory, take its parent's basename; apply the collision rule (`PRJ-3`).
+  When neither the name nor its collision name records the repository but
+  another project's `repos` lists it (a merged project's repository,
+  `PRJ-7`), the session works in that project and nothing is created; a
+  project recording it under its own name is checked first, so the common
+  case reads one `project.yaml`.
   A bare repository (`repo.git`) names itself (`repo`); a submodule, whose
   git directory sits under its parent's `.git/modules/`, is its own
   checkout. Names are made safe for a directory (other characters become
@@ -73,7 +78,9 @@ Flashheart tool calls, never turns, edits or permission prompts.
   `git` subprocess on the hot path); detached HEAD records the short SHA.
 - Resolution results are cached per `cwd` in
   `<root>/.flashheart/cache/cwd.json` with the HEAD file's mtime as the
-  validator, so most hooks do no git work. The one exception is the
+  validator, so most hooks do no git work. The cache holds the repository
+  and its directory name, never a project, so a merge or rename of the
+  project leaves it valid. The one exception is the
   worktree check at a session's turn end and end (§4), which runs a bounded
   `git status` (and `git log` when HEAD moved) without optional locks.
 
@@ -117,6 +124,7 @@ writing.
 | `question.delivered` | whoever delivers it (§4) | `id` |
 | `comment.delivered` | whoever delivers it (§4) | `ticket`, `comment` (its id in the ticket's `activity.md`), `type` (`comment` or `change-request`), on the run it was sent to; never its text. A comment a person sent from the board is also marked `delivered` on the comment itself (FH-127) |
 | `comment.added` / `comment.edited` / `comment.deleted` | UI | `ticket`, `comment` (its id in the ticket's `activity.md`), `by: human`; `fields: [state]` on `comment.edited` when only its state changed (a change requested, resolved or reopened, FH-126); never its text (D47); `comment.deleted` when the person deleted it (FH-140) |
+| `project.merged` | UI or command line, when a project is merged into this one (`PRJ-7`, FH-206) | `source` (the merged project's name), `key` (its key, which its tickets keep); `run`, `agent`: `human`; in the target's log, at the time the merge started; never its tickets |
 
 ### Activity records
 
@@ -816,8 +824,8 @@ agent meets one rule for every write.
 
 **Another project's board (FH-46).** `create_ticket` and
 `update_workstream` take an optional `project` (a name, or a key the
-project owns), as `set_project_key` does; the ticket tools name their
-project by the ticket id's key. A write to another project keeps the
+project owns, current or former), as `set_project_key` does; the ticket
+tools name their project by the ticket id's key. A write to another project keeps the
 policy above: the caller is resolved from its own worktree as for any
 write (a write may start its run there, step 6), the events are recorded
 in the project written to under the caller's run, and the new ticket's
@@ -940,7 +948,8 @@ a ticket held by another live run (other than the caller's own session or
 subagents) fail with `claimed`.
 
 Every `ticket` argument is a ticket id (`FH-42`); the id's key names the
-project, so no `project` argument is needed: `update_ticket` and the other
+project, the one whose key or former key it is (board-format §Ticket ids),
+so no `project` argument is needed: `update_ticket` and the other
 ticket tools already work on any project's ticket. A tool that names no
 ticket (`create_ticket`, `update_workstream`, `set_project_key`,
 `list_tickets`, `board_context`) takes `project` instead. `checkpoint`
@@ -1506,6 +1515,31 @@ one, and `serve` records an answer in the session's chat or a session
 that ended with it open. When the entry cannot be written, `ask_human`
 still asks and its result carries one line saying so. No tool input,
 event or skill text changes, so the version stays 2.
+
+Additive change within version 2 (D91, FH-203, 2026-12-20): a project
+can list `former_keys` in `project.yaml`; the ticket tools find a ticket
+numbered under one, `project` accepts one, and the keys in use that
+`board_context` lists include them. Ids that were not found before are
+found now; no tool input, output field, event or skill text changes, so
+the version stays 2.
+
+Additive change within version 2 (D94, FH-206, 2026-12-20): merging a
+project into another (`PRJ-7`) carries its event log, sessions' activity
+state and inboxes into the target, its events and the comments in its
+inboxes renamed to the target's project, and records the new kind
+`project.merged` (§3), the human's. An answer or comment waiting for a
+session reaches it from the target as before. A reader that predates the
+kind skips it, and no tool, input or hook output changes shape, so the
+version stays 2.
+
+Additive change within version 2 (FH-211, 2026-12-20): a comment or
+change request queued before a merge in another project's inbox, naming
+the merged project, is delivered and marked delivered on its ticket in
+the project it joined, found by its id's key; a run whose `claim` named
+the merged project as `home` is shown in that project once
+`project.merged` is read; and while a merge cut short is unfinished no
+inbox of its two projects is delivered, until `serve` finishes it. No
+tool, input, event or hook output changes shape, so the version stays 2.
 
 Additive changes within version 1: `create_workstream`, workstream
 membership kept in step by the ticket tools (§7.4), and `board_context`

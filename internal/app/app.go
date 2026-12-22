@@ -14,7 +14,9 @@ import (
 	"github.com/rztaylor/flashheart/internal/buildinfo"
 	"github.com/rztaylor/flashheart/internal/config"
 	"github.com/rztaylor/flashheart/internal/events"
+	"github.com/rztaylor/flashheart/internal/hooks"
 	"github.com/rztaylor/flashheart/internal/index"
+	"github.com/rztaylor/flashheart/internal/livesessions"
 	"github.com/rztaylor/flashheart/internal/protocol"
 	"github.com/rztaylor/flashheart/internal/questionhistory"
 	"github.com/rztaylor/flashheart/internal/references"
@@ -75,6 +77,13 @@ func Run(ctx context.Context, options Options) error {
 	if err != nil {
 		files.Close()
 		return err
+	}
+	// A project merge cut short is finished before the board is read
+	// (FH-205); serving goes on if it cannot be.
+	if journal, err := files.ResumeMerge(events.History{Activity: hooks.CombineActivity}); err != nil {
+		fmt.Fprintf(stderr, "flashheart: an unfinished project merge could not be finished: %v\n", err)
+	} else if journal != nil && options.Debug {
+		fmt.Fprintf(stderr, "flashheart: finished merging %s into %s, which was cut short\n", journal.Source, journal.Target)
 	}
 	runtime, err := newRuntime(options, files, settings, nil)
 	if err != nil {
@@ -163,9 +172,10 @@ func newRuntime(options Options, files *store.Store, settings config.Config, api
 	apiHandler := apiOverride
 	if apiHandler == nil {
 		person := settings.Answerer(user.Current)
+		runSettings := runs.SettingsFor(settings.QuietMinutes, settings.LeaseMinutes)
 		board = index.New(files, index.Options{
 			Events: events.New(files),
-			Runs:   runs.SettingsFor(settings.QuietMinutes, settings.LeaseMinutes),
+			Runs:   runSettings,
 		})
 		apiHandler = api.New(api.Options{
 			Info: api.Info{
@@ -185,6 +195,11 @@ func newRuntime(options Options, files *store.Store, settings config.Config, api
 			DoneLimit:  settings.DoneColumnLimit,
 			Stopping:   stopping.ch,
 			AnsweredBy: person,
+			// A project merge (FH-207) asks the logs who is working, as the
+			// command line does, and carries the source's history as
+			// ResumeMerge does.
+			LiveSessions: livesessions.For(files, events.New(files), runSettings, time.Now),
+			MergeHistory: events.History{Activity: hooks.CombineActivity},
 		})
 	}
 	mux := http.NewServeMux()

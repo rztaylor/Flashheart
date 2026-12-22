@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -150,28 +151,43 @@ func repoSuffix(repo string) string {
 // the project named after it, created with its name and repository but no
 // key when create is set (PRJ-5, KEY-5). A project that records no
 // repositories adopts this one; a project that records others leaves this
-// repository to <name>-<6 hex of sha256(repo)> (PRJ-3). An empty repo means
-// activity outside git, which has no project: ErrNoProject, and nothing is
-// created (PRJ-4). A name with nothing usable becomes repo-<6 hex>. A
-// repository whose project is archived gets that project's name with
-// ErrProjectArchived, and nothing is created. Neither a project that
-// already records the repository nor an archived one takes the root lock.
+// repository to <name>-<6 hex of sha256(repo)> (PRJ-3). When neither name
+// records the repository but another project does (a merge adds the
+// source's repositories to the target, PRJ-7), that project is the answer
+// and nothing is created. An empty repo means activity outside git, which
+// has no project: ErrNoProject, and nothing is created (PRJ-4). A name
+// with nothing usable becomes repo-<6 hex>. A repository whose project is
+// archived gets that project's name with ErrProjectArchived, and nothing
+// is created. Neither a project that already records the repository nor
+// an archived one takes the root lock.
 func (s *Store) ProjectFor(name, repo string, create bool) (string, error) {
 	if repo == "" {
 		return "", ErrNoProject
 	}
 	candidates := projectCandidates(name, repo)
-	// Fast path without a lock: the project already records this repository.
-	for _, candidate := range candidates {
-		if repos, ok := s.projectRepos(candidate); ok && slices.Contains(repos, repo) {
-			return candidate, nil
-		}
+	// Fast path without a lock: the project already records this
+	// repository, under one of its names or (only when neither does)
+	// another; an archived one only waits for a restore, so hooks there
+	// never wait behind the root lock (NFR-4).
+	if project, ok, err := s.recordingProject(candidates, repo, true); ok {
+		return project, err
 	}
-	// Nor for an archived project's repository, which only waits for a
-	// restore: FindProject walks the candidates as projectForLocked does, so
-	// hooks there never wait behind the root lock (NFR-4).
-	if candidate, err := s.FindProject(name, repo); errors.Is(err, ErrProjectArchived) {
-		return candidate, err
+	// An archived candidate that records no repositories waits too,
+	// as projectForLocked would decide.
+	for _, candidate := range candidates {
+		if repos, live := s.projectRepos(candidate); live {
+			if len(repos) == 0 {
+				break
+			}
+			continue
+		}
+		if archived, ok := s.archivedRepos(candidate); ok {
+			if len(archived) == 0 {
+				return candidate, fmt.Errorf("project %q: %w", candidate, ErrProjectArchived)
+			}
+			continue
+		}
+		break
 	}
 	return s.projectForLocked(candidates, repo, create)
 }
@@ -181,20 +197,35 @@ func (s *Store) ProjectFor(name, repo string, create bool) (string, error) {
 // not given this one. A missing project is ErrNotFound with the name a
 // write would create; outside git it is ErrNoProject.
 func (s *Store) FindProject(name, repo string) (string, error) {
+	return s.findProject(name, repo, true)
+}
+
+// NamedProject is FindProject without the scan for another project that
+// lists the repository: only the names the repository maps to (PRJ-2,
+// PRJ-3) count. Copying a linked file trusts nothing else, since a synced
+// project.yaml can list any path (SEC-6).
+func (s *Store) NamedProject(name, repo string) (string, error) {
+	return s.findProject(name, repo, false)
+}
+
+func (s *Store) findProject(name, repo string, scan bool) (string, error) {
 	if repo == "" {
 		return "", ErrNoProject
 	}
 	candidates := projectCandidates(name, repo)
+	if project, ok, err := s.recordingProject(candidates, repo, scan); ok {
+		return project, err
+	}
 	for _, candidate := range candidates {
 		repos, exists := s.projectRepos(candidate)
 		switch {
-		case exists && (len(repos) == 0 || slices.Contains(repos, repo)):
+		case exists && len(repos) == 0:
 			return candidate, nil
 		case exists:
 			continue
 		}
 		if archived, ok := s.archivedRepos(candidate); ok {
-			if len(archived) == 0 || slices.Contains(archived, repo) {
+			if len(archived) == 0 {
 				return candidate, fmt.Errorf("project %q: %w", candidate, ErrProjectArchived)
 			}
 			continue
@@ -202,6 +233,68 @@ func (s *Store) FindProject(name, repo string) (string, error) {
 		return candidate, fmt.Errorf("project %q: %w", candidate, ErrNotFound)
 	}
 	return "", fmt.Errorf("project for %s: %w", repo, ErrNotFound)
+}
+
+// recordingProject finds the project whose repos list repo: a live
+// candidate, then an archived candidate (ErrProjectArchived), and only
+// when neither does, any other live project and then any other archived
+// one, unless scan is off. ok is false when no project lists it. The
+// common case, a candidate that records the repository, reads one
+// project.yaml as before; only a repository no candidate records pays for
+// the scan.
+func (s *Store) recordingProject(candidates []string, repo string, scan bool) (string, bool, error) {
+	for _, candidate := range candidates {
+		if repos, ok := s.projectRepos(candidate); ok && listsRepo(repos, repo) {
+			return candidate, true, nil
+		}
+	}
+	archived := func(project string) (string, bool, error) {
+		return project, true, fmt.Errorf("project %q: %w", project, ErrProjectArchived)
+	}
+	for _, candidate := range candidates {
+		if repos, ok := s.archivedRepos(candidate); ok && listsRepo(repos, repo) {
+			return archived(candidate)
+		}
+	}
+	if !scan {
+		return "", false, nil
+	}
+	_, fsys, err := s.handle()
+	if err != nil {
+		return "", false, nil
+	}
+	live, _ := projects(fsys)
+	for _, project := range live {
+		if slices.Contains(candidates, project) {
+			continue
+		}
+		if repos, _ := s.projectRepos(project); listsRepo(repos, repo) {
+			return project, true, nil
+		}
+	}
+	entries, _ := fs.ReadDir(fsys, archiveDir)
+	for _, entry := range entries {
+		if project := entry.Name(); !slices.Contains(candidates, project) {
+			if repos, _ := s.archivedRepos(project); listsRepo(repos, repo) {
+				return archived(project)
+			}
+		}
+	}
+	return "", false, nil
+}
+
+// listsRepo reports whether repos names repo, ignoring a trailing slash or
+// other lexical differences a hand-edited list may have. Hooks record
+// repositories with symbolic links resolved (gitinfo), so the paths compare
+// as written.
+func listsRepo(repos []string, repo string) bool {
+	repo = filepath.Clean(repo)
+	for _, listed := range repos {
+		if filepath.Clean(listed) == repo {
+			return true
+		}
+	}
+	return false
 }
 
 // projectCandidates are the names a repository's project may have (PRJ-2,
@@ -220,11 +313,13 @@ func (s *Store) projectForLocked(candidates []string, repo string, create bool) 
 		return "", err
 	}
 	defer release()
+	// Again under the lock: a merge may have listed the repository since.
+	if project, ok, err := s.recordingProject(candidates, repo, true); ok {
+		return project, err
+	}
 	for _, candidate := range candidates {
 		repos, exists := s.projectRepos(candidate)
 		switch {
-		case exists && slices.Contains(repos, repo):
-			return candidate, nil
 		case exists && len(repos) == 0:
 			return candidate, s.addRepo(candidate, repo)
 		case exists:
@@ -233,7 +328,7 @@ func (s *Store) projectForLocked(candidates []string, repo string, create bool) 
 		// An archived project keeps its repositories: activity there waits
 		// for a restore instead of starting an empty project (PRJ-5).
 		if archived, ok := s.archivedRepos(candidate); ok {
-			if len(archived) == 0 || slices.Contains(archived, repo) {
+			if len(archived) == 0 {
 				return candidate, fmt.Errorf("project %q: %w", candidate, ErrProjectArchived)
 			}
 			continue

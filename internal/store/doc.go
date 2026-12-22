@@ -3,7 +3,7 @@
 // out of the root is refused; internal/archtest keeps other packages out.
 //
 // It reads projects (PRJ-1) with their tickets, workstreams, reviews,
-// files indexes, keys and archived ids, and fingerprints what it read. It
+// files indexes, keys and archived ids, and fingerprints them. It
 // writes under a per-project lock in one transaction of atomic replaces
 // (tx.go), each write naming its Precondition (STO-3); a store writing as
 // someone (As) appends the ticket's history in that transaction (D47).
@@ -12,7 +12,8 @@
 // manual order (EDIT-9), workstreams with their members, titles, cycle
 // check and slug renames, carried into saved preferences (EditWorkstream,
 // FH-170), new tickets and keys (KEY-2, KEY-5), archive, restore and
-// permanent delete of tickets and projects (EDIT-8, PRJ-5), attachments
+// permanent delete of tickets and projects (EDIT-8, PRJ-5), project
+// merges with their journal and history (MergeProject, MergeHistory, PRJ-7), attachments
 // and files/index.yaml (REV-1, REV-5, REV-7), a project's image fitted by
 // imagefit (FH-151), reviews (REV-3, REV-4),
 // comments and change requests in the activity file, project.yaml,

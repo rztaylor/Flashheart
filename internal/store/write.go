@@ -449,8 +449,8 @@ type keyOwner struct {
 	key     string
 }
 
-// keysInUse lists the keys other projects hold: explicit keys, and derived
-// keys of projects that already own ids.
+// keysInUse lists the keys other projects hold: explicit keys, derived
+// keys of projects that already own ids, and former keys.
 func (s *Store) keysInUse(except string) ([]keyOwner, error) {
 	names, err := s.Projects()
 	if err != nil {
@@ -468,6 +468,11 @@ func (s *Store) keysInUse(except string) ([]keyOwner, error) {
 		if !info.KeyDerived || info.OwnsIDs() {
 			owners = append(owners, keyOwner{project: name, key: info.Key})
 		}
+		// A former key is taken as long as the project owns ids under
+		// it (FH-203).
+		for _, key := range info.FormerKeys {
+			owners = append(owners, keyOwner{project: name, key: key})
+		}
 	}
 	// Archived projects keep their keys, and deleted projects' keys are
 	// retired (KEY-5).
@@ -476,8 +481,14 @@ func (s *Store) keysInUse(except string) ([]keyOwner, error) {
 		return nil, err
 	}
 	for _, project := range archived {
-		if project.Name != except && (!project.KeyDerived || len(project.IDs) > 0) {
+		if project.Name == except {
+			continue
+		}
+		if !project.KeyDerived || len(project.IDs) > 0 {
 			owners = append(owners, keyOwner{project: archiveDir + "/" + project.Name, key: project.Key})
+		}
+		for _, key := range project.FormerKeys {
+			owners = append(owners, keyOwner{project: archiveDir + "/" + project.Name, key: key})
 		}
 	}
 	for _, key := range s.retiredKeys() {

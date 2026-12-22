@@ -15,6 +15,8 @@ one-off conversion is retired (D55). Requirement ids refer to
 │   ├── cache/cwd.json                    cwd → project/branch cache, validated by HEAD's mtime (agent-protocol §2)
 │   ├── lock                              advisory root lock for choosing keys (KEY-5)
 │   ├── retired.yaml                      keys of permanently deleted projects (KEY-5)
+│   ├── merge.json                        journal of a project merge under way (FH-205); absent otherwise
+│   ├── merged/<project>/                 files a merged project's folder held beside its tickets and workstreams (FH-222)
 │   ├── hook-errors.log                   hook failures (HOOK-1), rotated at 1 MB
 │   └── serve.log                         background serve diagnostics (LIFE-4), rotated at 1 MB
 ├── .archive/<project>/                   archived projects (PRJ-5), as they were
@@ -74,8 +76,18 @@ Rules:
   under the project lock from `next_id` in `project.yaml` (never lower than
   one past the highest existing, archived or retired number), and are never reused or
   renumbered.
-- Ids are global across the root because keys are unique, so references never
-  need a project prefix.
+- A project may also own ids under keys it used to have, listed as
+  `former_keys` in `project.yaml` (FH-203, D91): a project merged into
+  another leaves its tickets their ids. A ticket under a former key belongs
+  to the project as fully as one under its key: no key-mismatch warning,
+  and every tool, the board and the archive find it by id. New tickets are
+  numbered under the current key only, and ids under a former key do not
+  move `next_id`. A former key is as taken as a key: no other project may
+  choose it, live, archived or deleted (a deleted project's former keys are
+  retired with its key), and a project whose key or former key another
+  project also lists warns on both.
+- Ids are global across the root because keys, current and former, are
+  unique, so references never need a project prefix.
 
 ## Ticket
 
@@ -656,10 +668,11 @@ added in the same write as the ticket it was replaced in, with no
 
 ```yaml
 key: FH                   # ticket id prefix (KEY-1); unique; absent until chosen (KEY-5)
+former_keys: [FHX]        # keys the project used to have; it owns their ids, new ids use key (FH-203); absent when none
 next_id: 43               # next ticket number (KEY-2)
 retired: [FH-7]           # permanently deleted ids, never reused (EDIT-8); absent until a delete
 name: Flashheart          # display name; defaults to the directory name
-repos:                    # main-checkout paths seen by hooks (PRJ-3)
+repos:                    # main-checkout paths seen by hooks or added by a merge (PRJ-3, PRJ-7)
   - /Users/robert/src/flashheart
 settings:                 # per-project overrides of global config
   enforce_handoff: false
@@ -668,13 +681,24 @@ image: image.png          # the project's badge image, a file in this folder (FH
 ```
 
 Flashheart edits only the fields it writes (`key`, `next_id`, `retired`,
-`repos`, `image`), adding a missing one at the end, and keeps every other
+`repos`, `image`, `former_keys`), adding a missing one at the end, and keeps every other
 line, the file's line endings and a byte-order mark (`STO-2`). Every
 reader treats problems alike: a file that does not parse contributes
 nothing, and a field of the wrong type or an invalid key is ignored; the
-board shows each as a project warning. A list may be written as a single
+board shows each as a project warning. A `former_keys` entry that is not a
+valid key, repeats an earlier one or is the project's own key is ignored
+the same way. A list may be written as a single
 value. A list that cannot be read is never replaced: adopting a repository
 or retiring an id is refused until it is repaired.
+
+A repository belongs to the project named after it (or its collision
+name) that lists it in `repos`; when neither does, to any other live
+project that lists it, then any archived one (`store.ProjectFor`,
+FH-210). Paths compare after lexical cleaning, so a trailing slash in a
+hand-edited list still matches. This is how a merged project's
+repositories reach the target. Copying linked files (`SEC-6`) uses the
+names only (`store.NamedProject`), since a synced `repos` list can name
+any path.
 
 ### The project image
 
@@ -775,7 +799,9 @@ hook has written for `stale_hours` (12), left by a session that never
 reported its end (agent-protocol §3, §4; FH-82). The only other deletions are
 permanent deletes the user confirms: of an archived ticket (`EDIT-8`), whose
 events are left to this retention, and of an archived project (`PRJ-5`),
-whose event log goes with its directory.
+whose event log goes with its directory. A project merge (`PRJ-7`,
+§Merging projects) rewrites the target's day files with the source's
+events rather than deleting them.
 
 ## Archived projects
 
@@ -793,3 +819,147 @@ adds its key to `<root>/.flashheart/retired.yaml` (`keys: [AL]`), and
 removes the directory. All of it is by project name, never a path, and a
 symbolic link anywhere on the project's path is refused. A writer that was waiting for a
 project's lock while it was archived finds it gone and writes nothing.
+
+## Merging projects
+
+A live project (the source) can be merged into another live project (the
+target) so its tickets keep their ids (PRJ-7, FH-204, D92): the target
+takes the source's key, and any former keys it had, as `former_keys`
+(§Ticket ids).
+
+The preview (`store.PlanProjectMerge`, shared by the board and the
+command line) takes no lock and writes nothing. It lists the source's
+live and then archived tickets that move, its workstreams with their
+slugs in the target, the repositories and retired ids the target gains,
+the keys the target owns afterwards, whether the target takes the
+source's badge image, the source folder's other entries that are kept and
+the folder they go to (step 10), and workstream titles both projects use. A
+source workstream whose slug the target already has is renamed
+`<source key in lower case>-<slug>`; when that is taken too (in either
+project, or by an earlier rename) a number is added, `-2`, `-3` and so on,
+skipping numbers that end in `0`, shortened to stay a valid slug.
+
+It refuses, with a reason each, when the source is the target, either is
+missing or archived, the target has no key of its own in `project.yaml`,
+a live agent session works in the source or holds a claim on one of its
+tickets (the caller folds the event log and passes the live sessions;
+store does not read it: serve and the command line both use
+`livesessions.For`, every live project's log over the run window in time
+order, a run not Ended with its home project and the ticket its claim
+holds within the lease, FH-207), or an id, live, archived or retired, would be in
+the target twice. A refused preview has no token.
+
+Its token fingerprints what the merge depends on: every file of the
+source but its own `.flashheart/` folder (event log, inboxes, locks), by
+path, size, modification time and, for markdown and YAML, content; and of
+the target its `project.yaml`, its live and archived ticket folders'
+names and its workstream files. Agents working on the target's tickets
+therefore do not make a preview stale, while anything that changes what
+moves or what clashes does. A merge given a token that no longer matches
+is refused and writes nothing.
+
+The merge (`store.MergeProject`, FH-205, D93) is never the permanent
+delete: other projects' `depends-on` entries naming the source's tickets
+are left as they are and resolve to the target. It plans again without a
+lock and refuses a stale token at once, then takes the root lock and both
+projects' locks in name order, plans again (asking the caller for live
+sessions once more) and goes ahead only when that plan's token is the one
+it was given. A symbolic link on either project's path, its `tickets/`,
+`.archive/tickets/` or `workstreams/`, or as a source ticket folder or
+workstream file, is refused before anything is written. It then writes
+the journal `<root>/.flashheart/merge.json` and carries out these steps
+in order, recording each in the journal once done:
+
+1. `renames`: each clashing workstream is renamed inside the source, as
+   a slug rename is (§Workstream): its file, then the source's
+   workstreams and live and archived tickets that name it, then the old
+   file's removal. No target file is rewritten.
+2. `project`: the target's `project.yaml` gains the source's key and
+   former keys in `former_keys`, its repositories in `repos` and its
+   retired ids in `retired`, keeping every other line; so the moved ids
+   resolve to the target from the first ticket moved, and agents in the
+   source's repositories record in the target (§project.yaml).
+3. `tickets`: each source ticket folder, live then archived, is renamed
+   into the same place in the target, one at a time, so a ticket is in
+   exactly one project at every moment. Its files (ticket, review,
+   activity, files index and attachments) move with it untouched.
+4. `workstreams`: each source workstream file moves to the target's
+   `workstreams/`.
+5. `preferences`: the source's UI preferences in `config.yaml` move to
+   the target, renamed workstreams included, best effort as a rename's
+   are (§config.yaml): its expanded finished workstreams join the
+   target's, and its filter scope becomes the target's only when the
+   target has none.
+6. `events`: each of the source's event day files is merged into the
+   target's file of that day (FH-206): both projects' events, each file's
+   own order kept and the two interleaved by `ts`, the source's events
+   recorded with the target's `project` (and a `claim`'s `home` that
+   named the source, the target's). A line that cannot be read keeps its
+   place after the line before it. The target's file is written whole
+   and atomically, then the source's removed.
+7. `activity`: each session's activity state moves to the target; a
+   session with state in both keeps every run of either (for a run in
+   both, the state with the later hook event) and the target's claim
+   reminder, else the source's (hooks' format, `hooks.CombineActivity`).
+8. `inboxes`: each session's inbox, in `inbox/` or the old `answers/`
+   (the latter first), is appended to its inbox in the target's
+   `inbox/`; a comment or change request on a source ticket names the
+   target as its `project`, so the session's next prompt delivers it
+   from there and marks it delivered on the ticket where it is now.
+   Other projects' files are not rewritten (FH-211): an entry waiting
+   in another project's inbox still names the source, and its delivery
+   finds the ticket in the live project whose key or former key numbers
+   its id (`store.TicketProject`); a `claim` in another project's log
+   still names the source as its run's `home`, and `project.merged`
+   moves every run homed in the source to the target as the log is
+   folded.
+9. `record`: the target's log gains `project.merged` (agent-protocol
+   §3), the human's, at the journal's `started` time, naming the source
+   and its key and never its tickets.
+10. `files`: nothing the person put in the source folder is deleted
+    (FH-222, D95). Its badge image moves to the target, named in the
+    target's `project.yaml`, when the target has none that can be shown
+    and no file of that name. Every other entry at the top of the folder,
+    in `.archive/`, among the live or archived ticket folders or among the
+    workstream files moves to the same place under
+    `<root>/.flashheart/merged/<source>/` (`<source>-2` and so on when an
+    earlier merge left one). The Finder's `.DS_Store` files are neither
+    listed nor kept. Flashheart never reads or deletes the kept files.
+11. `source`: the source folder is removed, refused while it still holds
+    a ticket folder or workstream file. Its key is not retired: the
+    target owns it.
+
+The journal is removed last. It is JSON: `version` (1), `source`,
+`target`, `sourceKey`, `started`, the `formerKeys`, `repos`, `retired`
+workstream `renames` (old slug to new), badge `image` and `keptIn` folder
+from the plan, and `done`, the
+steps finished. Each step can run again with the same result: a rename
+cut short (the new file written, the old one not yet removed) is finished
+by removing the old file and rewriting the references left; a folder or
+file already moved is not in the source any more. A history step that
+wrote the target's file but did not remove the source's merges them
+again leaving out every source line the target holds already (as many
+times as it holds it), so nothing is carried twice and lines appended to
+the source between the crash and the resume are carried too; a session's
+activity state already moved whole is kept as it is, and `record` adds
+its event only when the target's day file does not hold it yet. A merge cut short
+anywhere is finished by `store.ResumeMerge`, which `serve` runs at
+startup, before the board is read, and every merge runs first; while the
+journal is there a preview refuses with the reason. A journal that cannot
+be read, or that a newer version wrote, stops merges until the person
+removes it. Between the crash and the resume the board reads both
+projects as they are, each ticket in one of them, and no session's inbox
+in either is taken (`store.ErrMergeUnfinished`, FH-211): the resume
+carries the source's inboxes into the target again, and an entry taken
+from the target in between would come back. Delivery there waits for the
+resume, pending answers included; queueing goes on. Steps a later version
+adds go before `source`; a journal that does not list one as done runs it
+on resume, as a journal written before FH-206 runs the four history
+steps. Every writer of the event log, inboxes and activity state holds
+the project's lock, as the merge holds both projects', so none appends
+while a history step reads and replaces a file; one that waited for the
+source's lock finds the project gone afterwards and writes nothing.
+`serve` reads every project's log again when a project disappears,
+since the merge rewrites the target's day files instead of appending.
+What is left of the source's `.flashheart/` folder (its lock, files
+Flashheart does not know) goes with it.
