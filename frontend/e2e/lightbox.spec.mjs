@@ -47,7 +47,7 @@ test.afterAll(async () => {
 const lightbox = (name) => page.getByRole("dialog", { name });
 const level = (dialog) => dialog.getByRole("status");
 const percent = async (dialog) =>
-  Number.parseInt(await level(dialog).innerText(), 10);
+  Number.parseInt(await level(dialog).textContent(), 10);
 const image = (dialog) => dialog.getByRole("img");
 // offset is the image's pan from the stage's centre, in CSS pixels.
 const offset = async (dialog) => {
@@ -84,7 +84,7 @@ test("Evidence opens large, zooms by keys to 800% and 25%, and fits again", asyn
   // larger than the old 60vh limit.
   const fitted = await image(dialog).boundingBox();
   expect(fitted.height).toBeGreaterThan(900 * 0.6);
-  const fit = await level(dialog).innerText();
+  const fit = await level(dialog).textContent();
   for (const theme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await expectNoAxeViolations(page, `lightbox fit ${theme}`);

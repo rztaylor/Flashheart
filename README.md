@@ -250,7 +250,7 @@ release changed and the [roadmap](docs/dev/roadmap.md) for what is next.
 
 ## Building from source
 
-Requires Go 1.26.6+ and Node.js 22+ (build time only).
+Requires Go 1.27.4+ and Node.js 22+ (build time only).
 
 ```bash
 scripts/build.sh                    # frontend + binary into build/flashheart
