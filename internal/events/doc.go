@@ -10,7 +10,9 @@
 // It owns the session inbox (inbox.go, D54): typed entries (answer,
 // comment, change request) and their line format, Queue, Withdraw, and
 // Deliver, the one routine every delivery path uses, which returns what it
-// took even when recording delivery fails, so nothing taken is lost. It
+// took even when recording delivery fails, so nothing taken is lost, finds
+// a comment queued with a project merged since in the project it joined
+// and waits while a merge cut short is unfinished (FH-211). It
 // also owns the shape of the human's board activity events (run `human`,
 // EDIT-10, D47), and History, which merges a project's event log and
 // inboxes into another's for a project merge and records it

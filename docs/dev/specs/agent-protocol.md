@@ -1532,6 +1532,15 @@ session reaches it from the target as before. A reader that predates the
 kind skips it, and no tool, input or hook output changes shape, so the
 version stays 2.
 
+Additive change within version 2 (FH-211, 2026-12-20): a comment or
+change request queued before a merge in another project's inbox, naming
+the merged project, is delivered and marked delivered on its ticket in
+the project it joined, found by its id's key; a run whose `claim` named
+the merged project as `home` is shown in that project once
+`project.merged` is read; and while a merge cut short is unfinished no
+inbox of its two projects is delivered, until `serve` finishes it. No
+tool, input, event or hook output changes shape, so the version stays 2.
+
 Additive changes within version 1: `create_workstream`, workstream
 membership kept in step by the ticket tools (§7.4), and `board_context`
 listing unfinished workstreams (2026-10-06); the `project_archived` error

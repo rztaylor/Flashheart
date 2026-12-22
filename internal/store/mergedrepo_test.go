@@ -76,3 +76,27 @@ func TestProjectForUsesAnyProjectListingTheRepository(t *testing.T) {
 		t.Errorf("FindProject(other) = %v, want ErrNotFound", err)
 	}
 }
+
+// A ticket id that an entry written before a merge names in the merged
+// project is found in the project that joined it, by the id's key; a live
+// project is its own, and an id no live project numbers is not found
+// (FH-211).
+func TestTicketProjectFollowsAMergedProject(t *testing.T) {
+	t.Parallel()
+
+	s, _ := mergeStore(t)
+	merge(t, s)
+	for _, c := range []struct{ project, id, want string }{
+		{"ccp", "CCP-1", "com"}, {"ccp", "OLD-7", "com"}, {"com", "CCP-1", "com"}, {"com", "COM-1", "com"},
+	} {
+		if got, err := s.TicketProject(c.project, c.id); err != nil || got != c.want {
+			t.Errorf("TicketProject(%s, %s) = %q, %v, want %s", c.project, c.id, got, err, c.want)
+		}
+	}
+	if got, err := s.TicketProject("ccp", "ZZ-1"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("TicketProject(ccp, ZZ-1) = %q, %v, want not found", got, err)
+	}
+	if _, err := s.TicketProject("../x", "CCP-1"); !errors.Is(err, ErrInvalidName) {
+		t.Errorf("TicketProject(../x) = %v, want invalid name", err)
+	}
+}

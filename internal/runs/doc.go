@@ -9,7 +9,8 @@
 // ticket's live claim holder (lease, §6), undelivered answers, whether a
 // question's session has ended, whether an MCP-started run is still
 // MCP-only, and its flags. The human's board writes (run `human`) are no
-// run.
+// run; a project's merge (project.merged) moves the runs homed in the
+// merged project to the one it joined (FH-211).
 //
 // It owns the run window every reader folds (Lookback) and what a partial
 // fold needs: the events that derive some sessions exactly as a full fold

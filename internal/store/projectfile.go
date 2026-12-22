@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"slices"
@@ -160,4 +161,35 @@ func (s *Store) ProjectFileKey(project string) string {
 		return ""
 	}
 	return parseProjectFile(project, data).Key
+}
+
+// TicketProject returns the live project that holds ticket id, which a
+// file written earlier names as project's: project while it is a live
+// project, else the one whose project.yaml records id's key as its key or
+// a former key. A merged project's tickets keep their ids in the project
+// it joined (PRJ-7), so an entry naming the merged project, such as one
+// waiting in another project's inbox (FH-211), finds its ticket there.
+// It is ErrNotFound when no live project numbers id.
+func (s *Store) TicketProject(project, id string) (string, error) {
+	if err := s.checkProject(project); !errors.Is(err, ErrNotFound) {
+		return project, err
+	}
+	key, _, ok := board.ParseID(id)
+	if !ok {
+		return "", fmt.Errorf("ticket %q: %w", id, ErrInvalidName)
+	}
+	names, err := s.Projects()
+	if err != nil {
+		return "", err
+	}
+	for _, name := range names {
+		data, err := s.ReadFile(path.Join(name, "project.yaml"))
+		if err != nil {
+			continue
+		}
+		if file := parseProjectFile(name, data); file.Key == key || slices.Contains(file.FormerKeys, key) {
+			return name, nil
+		}
+	}
+	return "", fmt.Errorf("project %q of ticket %s: %w", project, id, ErrNotFound)
 }

@@ -902,6 +902,13 @@ in order, recording each in the journal once done:
    `inbox/`; a comment or change request on a source ticket names the
    target as its `project`, so the session's next prompt delivers it
    from there and marks it delivered on the ticket where it is now.
+   Other projects' files are not rewritten (FH-211): an entry waiting
+   in another project's inbox still names the source, and its delivery
+   finds the ticket in the live project whose key or former key numbers
+   its id (`store.TicketProject`); a `claim` in another project's log
+   still names the source as its run's `home`, and `project.merged`
+   moves every run homed in the source to the target as the log is
+   folded.
 9. `record`: the target's log gains `project.merged` (agent-protocol
    §3), the human's, at the journal's `started` time, naming the source
    and its key and never its tickets.
@@ -927,7 +934,11 @@ startup, before the board is read, and every merge runs first; while the
 journal is there a preview refuses with the reason. A journal that cannot
 be read, or that a newer version wrote, stops merges until the person
 removes it. Between the crash and the resume the board reads both
-projects as they are, each ticket in one of them. Steps a later version
+projects as they are, each ticket in one of them, and no session's inbox
+in either is taken (`store.ErrMergeUnfinished`, FH-211): the resume
+carries the source's inboxes into the target again, and an entry taken
+from the target in between would come back. Delivery there waits for the
+resume, pending answers included; queueing goes on. Steps a later version
 adds go before `source`; a journal that does not list one as done runs it
 on resume, as a journal written before FH-206 runs the four history
 steps. Every writer of the event log, inboxes and activity state holds
