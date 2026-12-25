@@ -3,8 +3,12 @@
 // are track. A ticket's layer (column) is one past the longest chain it
 // depends on; it carries on along the track of a dependency where it can and
 // starts a new track where the work branches, and every other dependency's
-// track joins it. Tickets with no links on the line are free stations.
-// Pure: no React, no DOM.
+// track joins it. rows.ts then reorders those rows to be easy to follow and
+// routes.ts picks each link's way along them (FH-228). Tickets with no links
+// on the line are free stations. Pure: no React, no DOM.
+
+import { routeLinks, type Way } from "./routes";
+import { orderRows } from "./rows";
 
 export interface GraphTicket {
   id: string;
@@ -140,138 +144,68 @@ export function layoutGraph(tickets: GraphTicket[]): Layout {
     lane.set(id, chosen);
   }
 
-  const stations = ids
-    .filter((id) => linked.has(id))
-    .map((id) => ({ id, layer: layer.get(id) ?? 0, lane: lane.get(id) ?? 0 }));
-  const occupied = new Set(stations.map((s) => `${s.lane}:${s.layer}`));
-  let lanes = tracks.length;
-  const clear = (track: number, from: number, to: number) => {
-    for (let at = from + 1; at < to; at++)
-      if (occupied.has(`${track}:${at}`)) return false;
-    return true;
-  };
-  const straight = new Set<string>();
-  for (const [id, list] of deps)
-    for (const dep of list)
-      if (lane.get(dep) === lane.get(id)) straight.add(dep);
-
-  // Track a route runs along, slot by slot: column c is slot 2c, the gap
-  // after it 2c+1. A full slot is run through end to end; a part slot is
-  // a gap where the route turns, which TransitLine's own lane in the gap
-  // keeps apart from the rest. Two routes that neither leave nor enter
-  // the same station may not share a full slot, so their tracks never run
-  // together (FH-200).
-  type Use = { from: string; to: string; full: boolean };
-  const uses = new Map<string, Use[]>();
-  const runs = (
-    route: Edge["route"],
-    [ls, lt]: [number, number],
-    [source, target, via]: [number, number, number],
-  ) => {
-    const out: [number, number, boolean][] = [];
-    const full = (track: number, from: number, to: number) => {
-      for (let slot = from; slot <= to; slot++) out.push([track, slot, true]);
-    };
-    const part = (track: number, slot: number) =>
-      out.push([track, slot, false]);
-    switch (route) {
-      case "straight":
-        full(source, 2 * ls + 1, 2 * lt - 1);
-        break;
-      case "branch":
-        part(source, 2 * ls + 1);
-        part(target, 2 * ls + 1);
-        full(target, 2 * ls + 2, 2 * lt - 1);
-        break;
-      case "merge":
-        full(source, 2 * ls + 1, 2 * lt - 2);
-        part(source, 2 * lt - 1);
-        part(target, 2 * lt - 1);
-        break;
-      case "detour":
-        part(source, 2 * ls + 1);
-        part(via, 2 * ls + 1);
-        full(via, 2 * ls + 2, 2 * lt - 2);
-        part(via, 2 * lt - 1);
-        part(target, 2 * lt - 1);
-        break;
-    }
-    return out;
-  };
-  const unused = (
-    from: string,
-    to: string,
-    wanted: [number, number, boolean][],
-  ) =>
-    wanted.every(([track, slot, full]) =>
-      (uses.get(`${track}:${slot}`) ?? []).every(
-        (use) => use.from === from || use.to === to || (!full && !use.full),
-      ),
+  // Each connected part of the line has rows of its own, one part below
+  // another in ticket order, and its rows are ordered to be easy to follow.
+  const stations: Station[] = [];
+  const edges: Edge[] = [];
+  let lanes = 0;
+  for (const part of parts(
+    ids.filter((id) => linked.has(id)),
+    deps,
+  )) {
+    const index = new Map(part.map((id, i) => [id, i]));
+    const links = part.flatMap((id, to) =>
+      (deps.get(id) ?? []).map((dep) => ({ from: index.get(dep) ?? 0, to })),
     );
-  const reserve = (
-    from: string,
-    to: string,
-    wanted: [number, number, boolean][],
-  ) => {
-    for (const [track, slot, full] of wanted) {
-      const key = `${track}:${slot}`;
-      uses.set(key, [...(uses.get(key) ?? []), { from, to, full }]);
-    }
-  };
-
-  // Straight track has no other way, so it is laid first; the rest follow
-  // in ticket order, each taking the first way that is clear and free.
-  const pairs = ids.flatMap((id) =>
-    (deps.get(id) ?? []).map((from) => ({ from, to: id })),
-  );
-  const chosen = new Map<string, Edge>();
-  const choose = (from: string, to: string, laidStraight: boolean) => {
-    const span: [number, number] = [layer.get(from) ?? 0, layer.get(to) ?? 0];
-    const [ls, lt] = span;
-    const [source, target] = [lane.get(from) ?? 0, lane.get(to) ?? 0];
-    const take = (route: Edge["route"], via = 0) => {
-      const wanted = runs(route, span, [source, target, via]);
-      if (!unused(from, to, wanted)) return false;
-      reserve(from, to, wanted);
-      chosen.set(
-        `${from}>${to}`,
-        route === "detour" ? { from, to, route, via } : { from, to, route },
+    const layers = part.map((id) => layer.get(id) ?? 0);
+    const rows = orderRows(
+      layers,
+      part.map((id) => lane.get(id) ?? 0),
+      links,
+    );
+    const routing = routeLinks(layers, rows, links);
+    part.forEach((id, i) => {
+      stations.push({
+        id,
+        layer: layers[i] ?? 0,
+        lane: lanes + (rows[i] ?? 0),
+      });
+    });
+    links.forEach((link, i) => {
+      const { route, via } = routing.ways[i] as Way;
+      const [from, to] = [part[link.from] ?? "", part[link.to] ?? ""];
+      edges.push(
+        route === "detour"
+          ? { from, to, route, via: lanes + via }
+          : { from, to, route },
       );
-      return true;
-    };
-    if (source === target && clear(source, ls, lt)) {
-      if (laidStraight) take("straight");
-      return;
-    }
-    if (laidStraight) return;
-    if (source !== target) {
-      // A track that carries on past its station branches off near it; one
-      // that ends there flows into the ticket that needs it.
-      const routes = straight.has(from)
-        ? (["branch", "merge"] as const)
-        : (["merge", "branch"] as const);
-      for (const route of routes)
-        if (clear(route === "branch" ? target : source, ls, lt) && take(route))
-          return;
-    }
-    let via = 0;
-    while (
-      via === source ||
-      via === target ||
-      !clear(via, ls, lt) ||
-      !take("detour", via)
-    )
-      via++;
-    lanes = Math.max(lanes, via + 1);
-  };
-  for (const { from, to } of pairs) choose(from, to, true);
-  for (const { from, to } of pairs) choose(from, to, false);
-  const edges = pairs.flatMap(
-    ({ from, to }) => chosen.get(`${from}>${to}`) ?? [],
-  );
+    });
+    lanes += routing.rows;
+  }
 
   const layers = stations.reduce((max, s) => Math.max(max, s.layer + 1), 0);
   return { stations, edges, free, layers, lanes };
+}
+
+// parts splits the linked tickets into the groups that links join.
+function parts(ids: string[], deps: Map<string, string[]>): string[][] {
+  const near = new Map<string, string[]>(ids.map((id) => [id, []]));
+  for (const id of ids)
+    for (const dep of deps.get(id) ?? []) {
+      near.get(id)?.push(dep);
+      near.get(dep)?.push(id);
+    }
+  const seen = new Set<string>();
+  const out: string[][] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    const found = new Set([id]);
+    for (const at of found)
+      for (const next of near.get(at) ?? []) found.add(next);
+    for (const at of found) seen.add(at);
+    out.push(ids.filter((other) => found.has(other)));
+  }
+  return out;
 }
 
 // moveFree moves the independent ticket at position from to position to

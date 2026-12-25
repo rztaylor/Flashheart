@@ -55,6 +55,10 @@ All notable changes to this project are documented here. The project follows
 
 ### Changed
 
+- **Workstream maps are easier to follow.** Rows are ordered so that
+  tracks cross as little as possible and stay short, where they used to
+  follow ticket order; chains with nothing to do with each other get rows
+  of their own. A 30-ticket map that had 34 crossings now has 7 (FH-228).
 - **The cog opens a menu.** It has Theme (System, Light, Dark), *Merge
   project into…*, *Archive project…* and *About Flashheart*, which shows
   the version, build, agent protocol and board root. Merge and archive act

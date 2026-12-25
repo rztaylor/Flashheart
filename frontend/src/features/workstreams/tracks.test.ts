@@ -1,9 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import { layoutGraph } from "./graph";
-import { CHANNEL, LAYER, routeTracks, type Tracks } from "./tracks";
+import { type Edge, type Layout, layoutGraph } from "./graph";
+import { routeLinks } from "./routes";
+import { CHANNEL, LANE, LAYER, routeTracks, type Tracks } from "./tracks";
 
 const t = (id: string, ...dependsOn: string[]) => ({ id, dependsOn });
+
+// onRows puts stations where a test wants them, as id, column, row and the
+// stations it needs, so it can draw rows that layoutGraph would reorder.
+const onRows = (
+  ...rows: [id: string, layer: number, lane: number, ...needs: string[]][]
+): Layout => {
+  const ids = rows.map(([id]) => id);
+  const links = rows.flatMap(([, , , ...needs], to) =>
+    needs.map((need) => ({ from: ids.indexOf(need), to })),
+  );
+  const layers = rows.map(([, layer]) => layer);
+  const routing = routeLinks(
+    layers,
+    rows.map(([, , lane]) => lane),
+    links,
+  );
+  return {
+    stations: rows.map(([id, layer, lane]) => ({ id, layer, lane })),
+    edges: links.map(
+      ({ from, to }, i): Edge => ({
+        from: ids[from] ?? "",
+        to: ids[to] ?? "",
+        route: "straight",
+        ...routing.ways[i],
+      }),
+    ),
+    free: [],
+    layers: Math.max(...layers) + 1,
+    lanes: routing.rows,
+  };
+};
 
 type Point = [number, number];
 interface Segment {
@@ -87,20 +119,29 @@ function unrelatedMeetings(tracks: Tracks) {
   return found;
 }
 
-// Patchwork's Community Publish line (FH-200): PAT-5 needs 87, 88, 91 and
-// 92; PAT-90 needs only 88; PAT-93 needs 5, 88, 89 and 90.
-const communityPublish = layoutGraph([
-  t("PAT-87"),
-  t("PAT-88"),
-  t("PAT-89"),
-  t("PAT-91"),
-  t("PAT-92"),
-  t("PAT-5", "PAT-87", "PAT-88", "PAT-91", "PAT-92"),
-  t("PAT-90", "PAT-88"),
-  t("PAT-93", "PAT-5", "PAT-88", "PAT-89", "PAT-90"),
-  t("PAT-109", "PAT-5"),
-  t("PAT-94", "PAT-93"),
-]);
+// Patchwork's Community Publish line (FH-200) with its rows in ticket order:
+// PAT-5 needs 87, 88, 91 and 92; PAT-90 needs only 88; PAT-93 needs 5, 89
+// and 90.
+const communityPublish = onRows(
+  ["PAT-87", 0, 0],
+  ["PAT-88", 0, 1],
+  ["PAT-89", 0, 2],
+  ["PAT-91", 0, 3],
+  ["PAT-92", 0, 4],
+  ["PAT-5", 1, 0, "PAT-87", "PAT-88", "PAT-91", "PAT-92"],
+  ["PAT-90", 1, 1, "PAT-88"],
+  ["PAT-93", 2, 0, "PAT-5", "PAT-89", "PAT-90"],
+  ["PAT-109", 2, 1, "PAT-5"],
+  ["PAT-94", 3, 0, "PAT-93"],
+);
+
+// B→C climbs while A→D drops in the same gap: they share no station.
+const swap = onRows(
+  ["A", 0, 0],
+  ["B", 0, 1],
+  ["C", 1, 0, "A", "B"],
+  ["D", 1, 1, "A"],
+);
 
 // Theme MVP (FH-201): A feeds B straight on and C, D, E below it; all
 // four feed F. The branches leave A on one trunk and the merges reach F
@@ -113,6 +154,52 @@ const fan = layoutGraph([
   t("E", "A"),
   t("F", "B", "C", "D", "E"),
 ]);
+
+// PDFsort's Trusted filing line (FH-228): two trunks of work that feed each
+// other, with two short chains of their own beside them.
+const trustedFiling = [
+  t("PDF-8"),
+  t("PDF-9"),
+  t("PDF-10"),
+  t("PDF-11"),
+  t("PDF-12", "PDF-9"),
+  t("PDF-13", "PDF-8", "PDF-9"),
+  t("PDF-14", "PDF-12"),
+  t("PDF-15", "PDF-10", "PDF-12", "PDF-13", "PDF-14"),
+  t("PDF-16", "PDF-15"),
+  t("PDF-17", "PDF-11", "PDF-13", "PDF-14"),
+  t("PDF-18", "PDF-9", "PDF-11", "PDF-13"),
+  t("PDF-19", "PDF-14", "PDF-18"),
+  t("PDF-20", "PDF-18"),
+  t("PDF-24", "PDF-9"),
+  t("PDF-26", "PDF-14"),
+  t("PDF-32", "PDF-11", "PDF-15"),
+  t("PDF-36", "PDF-15", "PDF-16", "PDF-17", "PDF-18", "PDF-32"),
+  t("PDF-37", "PDF-20"),
+  t("PDF-38", "PDF-15"),
+  t("PDF-39", "PDF-18"),
+  t("PDF-40", "PDF-32", "PDF-15", "PDF-85"),
+  t("PDF-48", "PDF-39"),
+  t("PDF-49", "PDF-39"),
+  t("PDF-50"),
+  t("PDF-53", "PDF-50"),
+  t("PDF-56"),
+  t("PDF-58", "PDF-56"),
+  t("PDF-68", "PDF-58"),
+  t("PDF-77", "PDF-36"),
+  t("PDF-85"),
+];
+// climbed is the vertical track on a line in rows, counting track that
+// several links share once.
+const climbed = (tracks: Tracks) => {
+  const seen = new Set<string>();
+  for (const { a, b } of segments(tracks).filter((s) => !horizontal(s))) {
+    const [top, bottom] = span(a[1], b[1]);
+    for (let y = top; y < bottom; y += 2) seen.add(`${a[0]},${y}`);
+  }
+  return (seen.size * 2) / LANE;
+};
+
 const lanesIn = (tracks: Tracks, gap: number) =>
   new Set(
     segments(tracks)
@@ -165,22 +252,15 @@ describe("routeTracks", () => {
   });
 
   it("gives unrelated tracks turning in a gap their own lanes", () => {
-    // B→C climbs while A→D drops in the same gap: they share no station,
-    // so they never share a lane, and the gap widens for each lane.
-    const tracks = routeTracks(
-      layoutGraph([t("A"), t("B"), t("C", "A", "B"), t("D", "A")]),
-    );
+    // They never share a lane, and the gap widens for each lane.
+    const tracks = routeTracks(swap);
     const lanes = lanesIn(tracks, 0).size;
     expect(lanes).toBeGreaterThan(1);
     expect(tracks.columns[1]).toBe(LAYER + (lanes - 1) * CHANNEL);
   });
 
   it("crosses two tracks that swap rows with a bridge, not a junction", () => {
-    // C needs A and B; D needs only A. B→C climbs while A→D drops in the
-    // same gap.
-    const tracks = routeTracks(
-      layoutGraph([t("A"), t("B"), t("C", "A", "B"), t("D", "A")]),
-    );
+    const tracks = routeTracks(swap);
     expect(unrelatedMeetings(tracks)).toEqual([]);
     expect(tracks.bridges).toHaveLength(1);
   });
@@ -223,5 +303,46 @@ describe("routeTracks", () => {
     );
     expect(into5).toHaveLength(4);
     expect(ends.size).toBe(1);
+  });
+
+  it("lets a ticket join the work it feeds without crossing other rows", () => {
+    // X feeds only D, which follows B; in ticket order X would sit below C
+    // and its track would cross the one from C to E (FH-228).
+    const tracks = routeTracks(
+      layoutGraph([
+        t("A"),
+        t("B", "A"),
+        t("C", "A"),
+        t("E", "C"),
+        t("X"),
+        t("D", "B", "X"),
+      ]),
+    );
+    expect(tracks.bridges).toEqual([]);
+  });
+
+  it("orders rows so a large line is easy to follow", () => {
+    // In ticket order these tickets took 34 bridges, 66 rows of vertical
+    // track and three rows with no station on them (FH-228).
+    const layout = layoutGraph(trustedFiling);
+    const tracks = routeTracks(layout);
+    expect(tracks.bridges.length).toBeLessThanOrEqual(10);
+    expect(climbed(tracks)).toBeLessThanOrEqual(36);
+    expect(layout.lanes).toBeLessThanOrEqual(11);
+    expect(unrelatedMeetings(tracks)).toEqual([]);
+  });
+
+  it("orders a large line's rows well whatever order its tickets are in", () => {
+    const orders = [
+      [...trustedFiling].reverse(),
+      trustedFiling
+        .filter((_, i) => i % 2)
+        .concat(trustedFiling.filter((_, i) => i % 2 === 0)),
+    ];
+    for (const order of orders) {
+      const tracks = routeTracks(layoutGraph(order));
+      expect(tracks.bridges.length).toBeLessThanOrEqual(12);
+      expect(unrelatedMeetings(tracks)).toEqual([]);
+    }
   });
 });

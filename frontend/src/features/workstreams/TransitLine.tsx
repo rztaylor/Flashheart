@@ -31,7 +31,7 @@ import {
 } from "../../components/useKeepFocus";
 import type { Line } from "../../model/lines";
 import { statusOf } from "../../model/status";
-import { layoutGraph, moveFree } from "./graph";
+import { type GraphTicket, layoutGraph, moveFree } from "./graph";
 import { LANE, routeTracks } from "./tracks";
 
 interface TransitLineProps {
@@ -90,9 +90,14 @@ export function TransitLine({
   onReorder,
 }: TransitLineProps) {
   const colour = line ? `var(--fh-line-${line.colour})` : "var(--fh-ink-faint)";
+  // The map depends only on the tickets' links, so a board refresh that
+  // changes none of them does not order its rows again (FH-228).
+  const links = JSON.stringify(
+    workstream.tickets.map(({ id, dependsOn }) => ({ id, dependsOn })),
+  );
   const layout = useMemo(
-    () => layoutGraph(workstream.tickets),
-    [workstream.tickets],
+    () => layoutGraph(JSON.parse(links) as GraphTicket[]),
+    [links],
   );
   const byID = useMemo(() => {
     const map = new Map<string, WorkstreamTicket>();

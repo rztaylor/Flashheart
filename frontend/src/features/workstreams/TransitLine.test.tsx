@@ -118,13 +118,13 @@ describe("TransitLine track", () => {
   });
 
   it("draws a crossing as a bridge cut into the track beneath", () => {
-    // FH-3 needs FH-1 and FH-2; FH-4 needs only FH-1, so the track from
-    // FH-1 down to FH-4 crosses the one from FH-2 up to FH-3 (FH-200).
+    // FH-3 and FH-4 both need FH-1 and FH-2, so whatever their rows the
+    // track from one crosses the track from the other (FH-200).
     const crossing = render([
       ticket("FH-1", "done"),
       ticket("FH-2", "done"),
       ticket("FH-3", "backlog", { dependsOn: ["FH-1", "FH-2"] }),
-      ticket("FH-4", "backlog", { dependsOn: ["FH-1"] }),
+      ticket("FH-4", "backlog", { dependsOn: ["FH-1", "FH-2"] }),
     ]);
     expect(crossing.match(/data-bridge=/g)).toHaveLength(1);
     expect(crossing).toContain('fill="var(--route-surface)"');
