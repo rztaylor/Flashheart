@@ -3,8 +3,8 @@
 # into release (docs/dev/ops/release-governance.md). The version is the
 # newest `## [X.Y.Z] - YYYY-MM-DD` section; the run fails before building
 # when there is none or its vX.Y.Z tag or release already exists. Then the
-# whole of CI (ci.yml: scripts/check.sh on Linux and macOS, the browser
-# suite) must pass before the archives are built, and only the last job,
+# whole of CI (ci.yml: scripts/check.sh and the browser suite, on
+# Linux) must pass before the archives are built, and only the last job,
 # which runs no repository code, can write: it creates the tag on the
 # pushed commit and the GitHub release with the changelog section as notes.
 name: Release
