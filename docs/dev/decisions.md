@@ -2406,7 +2406,8 @@ time, creating the branch from `main`). Steps are in
   release exists, so a push that adds no version publishes nothing.
 - **All of CI first.** The workflow calls `ci.yml` (now also
   `workflow_call`), so `scripts/check.sh` on Linux and macOS and the
-  browser suite gate a release exactly as they gate `main`.
+  browser suite gate a release exactly as they gate `main`. (Linux
+  only since D97.)
 - **One build runner.** No cgo, so `scripts/package.sh` builds the
   frontend once and cross-compiles darwin/arm64, darwin/amd64,
   linux/amd64 and linux/arm64 with `CGO_ENABLED=0`, `-trimpath` and
@@ -2746,3 +2747,27 @@ the folder.
 Options: moving the files into the target's folder (rejected: names can
 clash, and a second merge would mix them); refusing a merge while there
 are such files (rejected: every project with a badge would be refused).
+
+## 2026-12-25 — D97: CI runs on Linux only
+
+Decision (FH-229; refines D86): no CI job runs on macOS. `scripts/check.sh`
+runs `go vet` for macOS and for Linux wherever it runs, and the tests run on
+macOS on the maintainer's Mac.
+
+- **Why.** GitHub had too few macOS machines. In the week to 25 December
+  `check (macos-latest)` was often cancelled after 15 minutes without
+  starting, up to four times for one pull request, and it was required to
+  merge. In the runs looked at it never failed where Linux passed.
+- **What still covers macOS.** Vet compiles every package and its tests for
+  macOS, so code that builds only on Linux fails the pull request. The
+  maintainer works on a Mac and runs `scripts/check.sh` before handing off a
+  change, and the release steps ask for a run on the released commit.
+- **What is lost.** A change made and checked only on Linux can break
+  behaviour on macOS (file watching, paths, case-insensitive names) without
+  CI noticing, until someone runs the checks on a Mac.
+
+Options: keep the macOS job but not require it (rejected: a pull request
+would still show a failure that means nothing); run it only for releases
+(rejected: a release would wait on the same shortage); a self-hosted Mac
+runner (rejected: a public repository's pull requests would run on the
+maintainer's own machine).

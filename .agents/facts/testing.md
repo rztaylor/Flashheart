@@ -78,10 +78,12 @@
   `docs/images/src/how-it-works.svg` in Chromium at scale 2, once per
   `prefers-color-scheme`, into `docs/images/how-it-works-{light,dark}.png`
   (transparent; the README picks one with `<picture>`).
-- CI runs `scripts/check.sh` on ubuntu-latest and macos-latest and
-  `scripts/e2e.sh` then `scripts/e2e-visual.sh` on ubuntu-latest for every
-  pull request and push to `main`, and as the first stage of the release
-  workflow (`release.yml` calls `ci.yml`, D86).
+- CI runs `scripts/check.sh`, and `scripts/e2e.sh` then
+  `scripts/e2e-visual.sh`, on ubuntu-latest for every pull request and push
+  to `main`, and as the first stage of the release workflow (`release.yml`
+  calls `ci.yml`, D86). No job runs on macOS (D97): `scripts/check.sh` vets
+  the code and tests for both macOS and Linux, and the tests run on macOS
+  on the maintainer's Mac, always before a release.
 - Release tooling (FH-179, D86): `scripts/release`'s table tests cover
   the changelog's version and notes (a released section, only
   Unreleased, malformed headings, empty and over-long notes) and parse
