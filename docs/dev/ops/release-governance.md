@@ -29,10 +29,12 @@ The agent protocol is versioned separately (`PROTOCOL_VERSION`,
 ## Candidate validation
 
 The release workflow runs all of CI before it builds anything:
-`scripts/check.sh` on Linux and macOS (which includes the protocol smoke)
-and the Playwright suite with the screenshot comparison. Before cutting a
-release, re-record golden hook payloads if either agent has released since
-the last one, and check the changelog section against the blockers above.
+`scripts/check.sh` (which includes the protocol smoke) and the Playwright
+suite with the screenshot comparison. CI runs on Linux only (D97), so before
+cutting a release run `scripts/check.sh` on a Mac, on the commit to be
+released: nothing else runs the tests on macOS. Also re-record golden hook
+payloads if either agent has released since the last one, and check the
+changelog section against the blockers above.
 
 ## Artifacts
 
@@ -55,7 +57,8 @@ or delete an existing tag, release or artifact; issue a new version.
    release notes, and add a new, empty `## Unreleased` above it. Check
    that `go run ./scripts/release version` prints `X.Y.Z` and
    `go run ./scripts/release notes` prints the notes. Merge it to `main`
-   through a pull request as usual and wait for `main`'s CI to pass.
+   through a pull request as usual and wait for `main`'s CI to pass. Then
+   run `scripts/check.sh` on a Mac, on that commit of `main`.
 2. Move `release` to that commit. The first time, creating the branch
    from `main` starts the release:
    `git fetch origin && git push origin origin/main:refs/heads/release`.
