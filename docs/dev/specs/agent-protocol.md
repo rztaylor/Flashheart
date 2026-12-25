@@ -675,7 +675,7 @@ hook has no trust or trust with another hash (a moved binary, another
 warns when `[features] hooks = false`.
 
 The skill and the section in `AGENTS.md` are kept current as Claude
-Code's are (D53, D96): at every Codex `SessionStart` inside a git
+Code's are (D53, D98): at every Codex `SessionStart` inside a git
 repository the hook refreshes `~/.agents/skills/flashheart/` as Claude
 Code's hook refreshes its skill, then reads `$CODEX_HOME/AGENTS.md`
 (`CODEX_HOME` from the hook's environment, default `~/.codex`) and, when
@@ -683,7 +683,7 @@ it holds exactly one marked section that differs from the binary's text
 (ignoring a missing final newline), rewrites that section, begin and end
 marker lines included, atomically and through a symlink to its target,
 keeping the file's permissions. One case writes a skill that is not
-there: a marked section shows setup was run, and setups before D96 put
+there: a marked section shows setup was run, and setups before D98 put
 the whole protocol in it with no skill, so beside a section the hook
 writes a missing skill first, then shrinks the section to its pointer;
 the skill is written before the section, so a failure leaves the old
@@ -1206,7 +1206,7 @@ reminded themselves (their edits count toward their session's).
 
 ## 12. Protocol skill and instructions
 
-`SET-2` installs one skill for every agent (D96): a folder holding
+`SET-2` installs one skill for every agent (D98): a folder holding
 `SKILL.md`, a short guide every session reads when it uses the skill, and
 reference pages it names in a "Read before you…" table, read only before
 the task each covers:
@@ -1595,7 +1595,7 @@ the merged project as `home` is shown in that project once
 inbox of its two projects is delivered, until `serve` finishes it. No
 tool, input, event or hook output changes shape, so the version stays 2.
 
-Additive change within version 2 (D96, FH-189, 2026-10-22): the skill
+Additive change within version 2 (D98, FH-189, 2026-10-22): the skill
 becomes a folder, a short guide and reference pages (§12), installed for
 Codex too, in `~/.agents/skills`; the global `CLAUDE.md` and `AGENTS.md`
 get a short section pointing at it, which in `AGENTS.md` replaces the

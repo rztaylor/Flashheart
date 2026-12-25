@@ -19,7 +19,7 @@ func TestVersionMatchesAgentProtocolSpec(t *testing.T) {
 
 // skillBudgets is, in bytes, the most each file of the skill may hold. The
 // guide is read whenever the skill is used, so it stays short; a page is
-// read only before the task it covers (D96).
+// read only before the task it covers (D98).
 var skillBudgets = map[string]int{
 	"SKILL.md":                  6 << 10,
 	"references/writing.md":     4 << 10,
@@ -86,7 +86,7 @@ func TestSkillCoversTheProtocol(t *testing.T) {
 		"edit files holding no\n  ticket, the hooks ask you once",
 		"# Writing tickets", "who has not read the code", "what a person would notice or gain", "why it matters", "`context`", "Instead of:",
 		"The handoff", "person reviewing the ticket", "a sentence or two", "the next session reads",
-		// Wording FH-187 cut to fit the single file's 8 KiB, restored (D96).
+		// Wording FH-187 cut to fit the single file's 8 KiB, restored (D98).
 		"the files that matter, and open questions", "so the board links to it", "Moving to review warns when neither is there",
 		"terminal output someone would otherwise reproduce", "the answer then reaches you as soon as it is given", "do not start a ticket you just created"} {
 		if !strings.Contains(all.String(), collapse(rule)) {

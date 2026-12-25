@@ -817,7 +817,7 @@ Tool contracts: `docs/dev/specs/agent-protocol.md` §7.
   the same for the reverse, and for Claude also puts back a kanban-tracker
   skill an earlier setup moved into its backup (D55).
 - `SET-2` Setup installs the **Flashheart protocol skill** for every
-  agent, the same folder for each (D96): `SKILL.md`, a short guide (what
+  agent, the same folder for each (D98): `SKILL.md`, a short guide (what
   Flashheart is for, the rules, the session loop, and which page to read
   before each kind of task), and reference pages in `references/` for
   writing tickets and handoffs, finishing and the review, questions and

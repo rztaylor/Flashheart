@@ -2748,7 +2748,64 @@ Options: moving the files into the target's folder (rejected: names can
 clash, and a second merge would mix them); refusing a merge while there
 are such files (rejected: every project with a badge would be refused).
 
-## 2026-10-22 — D96: The skill is a short guide with reference pages, installed for both agents
+## 2026-12-24 — D96: Workstream rows are ordered by a bounded search
+
+Decision (FH-228; refines D90, ui-layout §4): a workstream's rows no longer
+follow ticket order. The map starts from the rows it used to have, moves
+stations, stretches of a chain and whole rows, and keeps what makes the map
+easier to follow.
+
+- **Why.** Rows in ticket order sent tracks up and down the whole map.
+  PDFsort's Trusted filing line (30 linked tickets) had 34 crossings, 66
+  rows of vertical track and three rows holding only track.
+- **How.** `routes.ts` picks each link's way for given rows and prices the
+  result: crossings, vertical track, rows and detours, with a high price
+  where two shared trunks would block each other, since `tracks.ts` then
+  has to draw a lane for every link. `rows.ts` descends on that price from
+  three starts: the old rows, and two that draw each station towards the
+  stations it is linked to. Groups of tickets with no link between them
+  are ordered apart and stacked. Everything runs in a fixed order, so a
+  map never changes unless its links do.
+- **Result.** Trusted filing: 7 crossings, 30 rows of vertical track, 11
+  rows in place of 10. Over the 83 workstreams of a real board, crossings
+  fall from 76 to 19 and vertical track by 29%; two lines grow, by one and
+  two rows, and each loses at least five crossings for it. Over 2,400
+  random lines no unrelated tracks meet.
+- **Cost.** The 30-ticket line takes about 70 ms (100 ms the first time),
+  most lines a few. The search is capped, and a board refresh that
+  changes no link does not repeat it. D90 turned down a search of tens of
+  milliseconds for lanes alone; rows make far more difference to a reader.
+
+Options: a graph layout library (rejected: a large dependency that knows
+nothing of trunks, bridges and the no-shared-track rule); moving stations
+to later columns to shorten track (rejected: a column says how much work
+comes before a ticket); trying every row order (rejected: far too many).
+
+## 2026-12-25 — D97: CI runs on Linux only
+
+Decision (FH-229; refines D86): no CI job runs on macOS. `scripts/check.sh`
+runs `go vet` for macOS and for Linux wherever it runs, and the tests run on
+macOS on the maintainer's Mac.
+
+- **Why.** GitHub had too few macOS machines. In the week to 25 December
+  `check (macos-latest)` was often cancelled after 15 minutes without
+  starting, up to four times for one pull request, and it was required to
+  merge. In the runs looked at it never failed where Linux passed.
+- **What still covers macOS.** Vet compiles every package and its tests for
+  macOS, so code that builds only on Linux fails the pull request. The
+  maintainer works on a Mac and runs `scripts/check.sh` before handing off a
+  change, and the release steps ask for a run on the released commit.
+- **What is lost.** A change made and checked only on Linux can break
+  behaviour on macOS (file watching, paths, case-insensitive names) without
+  CI noticing, until someone runs the checks on a Mac.
+
+Options: keep the macOS job but not require it (rejected: a pull request
+would still show a failure that means nothing); run it only for releases
+(rejected: a release would wait on the same shortage); a self-hosted Mac
+runner (rejected: a public repository's pull requests would run on the
+maintainer's own machine).
+
+## 2026-10-22 — D98: The skill is a short guide with reference pages, installed for both agents
 
 The protocol skill was one file covering every moment of a session, held
 to 8 KiB by a test since the first rendered skill (2026-10-06), a budget
@@ -2793,27 +2850,3 @@ section is a warning, not a problem, for both agents, since the skill
 works without it. Where `~/.claude/skills` and `~/.agents/skills` link to
 one folder (as on the user's machine), the agents share the skill, so
 uninstalling one leaves it while the other is set up.
-
-## 2026-12-25 — D97: CI runs on Linux only
-
-Decision (FH-229; refines D86): no CI job runs on macOS. `scripts/check.sh`
-runs `go vet` for macOS and for Linux wherever it runs, and the tests run on
-macOS on the maintainer's Mac.
-
-- **Why.** GitHub had too few macOS machines. In the week to 25 December
-  `check (macos-latest)` was often cancelled after 15 minutes without
-  starting, up to four times for one pull request, and it was required to
-  merge. In the runs looked at it never failed where Linux passed.
-- **What still covers macOS.** Vet compiles every package and its tests for
-  macOS, so code that builds only on Linux fails the pull request. The
-  maintainer works on a Mac and runs `scripts/check.sh` before handing off a
-  change, and the release steps ask for a run on the released commit.
-- **What is lost.** A change made and checked only on Linux can break
-  behaviour on macOS (file watching, paths, case-insensitive names) without
-  CI noticing, until someone runs the checks on a Mac.
-
-Options: keep the macOS job but not require it (rejected: a pull request
-would still show a failure that means nothing); run it only for releases
-(rejected: a release would wait on the same shortage); a self-hosted Mac
-runner (rejected: a public repository's pull requests would run on the
-maintainer's own machine).

@@ -13,7 +13,7 @@ import (
 	"github.com/rztaylor/flashheart/internal/protocol"
 )
 
-// The protocol skill is a folder (D96): SKILL.md, the guide, and the
+// The protocol skill is a folder (D98): SKILL.md, the guide, and the
 // reference pages it names (protocol.SkillFiles). Claude Code reads it
 // from ~/.claude/skills/flashheart, Codex from ~/.agents/skills/flashheart;
 // both get the same files.

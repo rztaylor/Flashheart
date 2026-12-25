@@ -42,7 +42,7 @@ var skill embed.FS
 var pages = []string{"references/writing.md", "references/finishing.md", "references/questions.md", "references/workstreams.md"}
 
 // SkillFiles is the protocol skill setup installs for every agent (SET-2,
-// agent-protocol §12, D96): SKILL.md, the short guide every session reads
+// agent-protocol §12, D98): SKILL.md, the short guide every session reads
 // when it uses the skill, then the reference pages it names, read before
 // the task each covers.
 func SkillFiles() []SkillFile {
@@ -72,7 +72,7 @@ func skillText(path string) string {
 
 // AlwaysRead is the short section setup puts between markers in the
 // global CLAUDE.md and AGENTS.md, which agents read in every session, so
-// that the skill is not overlooked (SET-2, D96).
+// that the skill is not overlooked (SET-2, D98).
 func AlwaysRead() string {
 	return `## Flashheart
 

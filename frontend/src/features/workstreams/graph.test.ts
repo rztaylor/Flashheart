@@ -93,49 +93,39 @@ describe("layoutGraph", () => {
     expect(layout.lanes).toBe(1);
   });
 
-  it("detours a long link around stations on both tracks", () => {
-    // D needs C and X; X's own track is busy with Y and Z, and C's with A
-    // and B, so the link from X runs on a free track.
-    const layout = layoutGraph([
-      t("A"),
-      t("X"),
-      t("B", "A"),
-      t("Y", "X"),
-      t("C", "B"),
-      t("Z", "Y"),
-      t("D", "C", "X"),
-    ]);
-    const skip = layout.edges.find((e) => e.from === "X" && e.to === "D");
-    expect([skip?.route, skip?.via]).toEqual(["detour", 2]);
-    expect(layout.lanes).toBe(3);
-  });
-
-  it("keeps detours between different stations on separate tracks", () => {
-    // Two parallel chains, each ending at a station that also needs the
-    // other chain's first: both links need a detour, and sharing a track
-    // would make A look linked to D and P to S (FH-200).
-    const layout = layoutGraph([
-      t("A"),
-      t("P"),
-      t("B", "A"),
-      t("Q", "P"),
-      t("C", "B"),
-      t("R", "Q"),
-      t("D", "C", "P"),
-      t("S", "R", "A"),
-    ]);
-    const via = (from: string) =>
-      layout.edges.find((e) => e.from === from && e.route === "detour")?.via;
-    expect(via("P")).toBe(2);
-    expect(via("A")).toBe(3);
-    expect(layout.lanes).toBe(4);
-  });
-
   it("starts unrelated chains on their own tracks", () => {
     const layout = layoutGraph([t("A"), t("B", "A"), t("X"), t("Y", "X")]);
     expect(at(layout, "A")).toEqual([0, 0]);
     expect(at(layout, "X")).toEqual([0, 1]);
     expect(at(layout, "Y")).toEqual([1, 1]);
+  });
+
+  it("keeps groups with no links between them on rows of their own", () => {
+    // P→Q is listed among the tickets of the A group, whose rows it must
+    // not interrupt (FH-228).
+    const layout = layoutGraph([
+      t("A"),
+      t("P"),
+      t("B", "A"),
+      t("Q", "P"),
+      t("C", "A"),
+      t("D", "B", "C"),
+    ]);
+    const rows = (...ids: string[]) => ids.map((id) => at(layout, id)?.[1]);
+    expect(rows("A", "B", "C", "D").every((row) => (row ?? 9) < 2)).toBe(true);
+    expect(rows("P", "Q")).toEqual([2, 2]);
+  });
+
+  it("gives the same map every time", () => {
+    const tickets = [
+      t("A"),
+      t("X"),
+      t("B", "A", "X"),
+      t("C", "A"),
+      t("D", "C", "X"),
+      t("E", "B", "D"),
+    ];
+    expect(layoutGraph(tickets)).toEqual(layoutGraph(tickets));
   });
 
   it("leaves tickets with no dependencies on the line as free stations", () => {

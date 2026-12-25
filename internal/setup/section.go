@@ -14,7 +14,7 @@ import (
 
 // The short always-read section (protocol.AlwaysRead) goes into the global
 // instructions file of each agent, Claude Code's CLAUDE.md and Codex's
-// AGENTS.md, between these markers (SET-2, D96); the rest of the file is
+// AGENTS.md, between these markers (SET-2, D98); the rest of the file is
 // the user's.
 const (
 	sectionEnd = "<!-- END FLASHHEART -->"

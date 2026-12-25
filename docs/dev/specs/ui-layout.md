@@ -658,8 +658,13 @@ id a separate link.
   A ticket's column is one past the longest chain it depends on; a chain
   runs along one track, independent work runs on parallel tracks below, and
   a ticket that depends on several others is where their tracks join. Track
-  bends at right angles with rounded corners in the gaps between columns;
-  the trunk keeps to the top track.
+  bends at right angles with rounded corners in the gaps between columns.
+  **Rows are ordered to be easy to follow** (FH-228, D96), not by ticket
+  order: fewest crossings, then little vertical track and few rows. Where
+  no order is better the trunk keeps to the top track. Tickets with no
+  link between them, even through others, are separate groups: each has
+  rows of its own, one group below another. The same tickets always give
+  the same map.
   **Tracks touch only at shared stations** (FH-200, D90): two tracks may
   run together only where they leave the same station or lead into the
   same one. Tracks that leave the same station on the same row share one

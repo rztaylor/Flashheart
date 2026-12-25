@@ -8,7 +8,7 @@
 // checks, as health.Findings), FindCLI and optionally RefreshProtocol
 // (ProtocolRefresher), which the session-start hook calls through cli.
 //
-// Both agents get the same skill folder (skill.go, D96) and a marked
+// Both agents get the same skill folder (skill.go, D98) and a marked
 // section pointing at it in their global instructions file (section.go,
 // edited through a symlink); the refresh keeps both current.
 //

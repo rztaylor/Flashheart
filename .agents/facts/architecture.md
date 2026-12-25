@@ -107,7 +107,7 @@ Intended layout (packages are created when they get real content):
 - `internal/protocol`: `PROTOCOL_VERSION`, recovery note and protocol text
   rendering shared by hooks, MCP and setup. The skill is markdown embedded
   from `internal/protocol/skill/`: a short guide (`SKILL.md`) and reference
-  pages, each with a size budget in `protocol_test.go` (D96).
+  pages, each with a size budget in `protocol_test.go` (D98).
 - `internal/logfile`: also owns `hook-errors.log` (HOOK-1).
 - `internal/hooks`: agent-neutral hook handling and outputs, including
   throttling tool results into activity records (agent-protocol §3);

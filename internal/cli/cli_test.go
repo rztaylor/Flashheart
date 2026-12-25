@@ -988,7 +988,7 @@ func TestCodexSessionStartRefreshesTheProtocolText(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout), &out); err != nil {
 		t.Fatalf("output %q: %v", stdout, err)
 	}
-	// The section held the whole protocol before the skill folder (D96):
+	// The section held the whole protocol before the skill folder (D98):
 	// the skill is installed beside it, then the section shrinks.
 	if want := protocol.SkillUpdatedNote + "\n" + protocol.SectionUpdatedNote(agents) + "\n"; !strings.HasPrefix(out.HookSpecificOutput.AdditionalContext, want) {
 		t.Fatalf("context = %q, want it to open with %q", out.HookSpecificOutput.AdditionalContext, want)
