@@ -2,8 +2,9 @@
 # Full local validation: boundary-note sizes (scripts/check-boundaries.sh),
 # a clean frontend install (always npm ci, through
 # scripts/frontend-deps.sh), frontend lint, unit tests and build, then Go
-# format, vet, tests (plain and -race, then the indexing timing test alone)
-# and the binary build. The browser suite runs separately with scripts/e2e.sh.
+# format, vet (for macOS and Linux), tests (plain and -race, then the
+# indexing timing test alone) and the binary build. The browser suite runs
+# separately with scripts/e2e.sh.
 set -eu
 
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -23,7 +24,12 @@ if [ -n "$unformatted" ]; then
 fi
 
 mkdir -p "$project_root/.cache/go-build" "$project_root/build"
-GOCACHE="$project_root/.cache/go-build" go vet ./...
+# Both supported platforms (NFR-2), whichever one this runs on: vet compiles
+# the code and its tests, and CI has no macOS machine (D97).
+for os in darwin linux; do
+  echo "go vet for $os"
+  GOOS="$os" GOCACHE="$project_root/.cache/go-build" go vet ./...
+done
 # The NFR-1 timing test runs on its own after the parallel passes: sharing a
 # small CI runner with every other package's tests makes its time noise.
 timing='^TestIndexesFiveThousandTicketsQuickly$'

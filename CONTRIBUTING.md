@@ -20,7 +20,7 @@ can be placed on the roadmap.
 3. Keep commits focused. Update the spec, facts, roadmap brief and
    `CHANGELOG.md` in the same change when their contracts change.
 4. Run the checks below, then open a pull request using the template. CI runs
-   the same checks on Linux and macOS.
+   the same checks on Linux.
 
 ## Checks
 

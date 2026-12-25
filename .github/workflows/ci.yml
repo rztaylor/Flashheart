@@ -1,7 +1,8 @@
-# Validation for every pull request and for main: scripts/check.sh on Linux
-# and macOS (the supported platforms, NFR-2), and the Playwright browser suite
-# and screenshot comparison on Linux. The release workflow (release.yml)
-# calls it before building archives. The workflow only reads the repository.
+# Validation for every pull request and for main, on Linux only (D97):
+# scripts/check.sh, which also checks that the macOS code compiles, and the
+# Playwright browser suite and screenshot comparison. The release workflow
+# (release.yml) calls it before building archives. The workflow only reads
+# the repository.
 name: CI
 
 on:
@@ -19,12 +20,9 @@ concurrency:
 
 jobs:
   check:
-    name: check (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    # The "Protect main" ruleset requires this name.
+    name: check (ubuntu-latest)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
