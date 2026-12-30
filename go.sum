@@ -8,8 +8,8 @@ github.com/google/jsonschema-go v0.4.4 h1:k03Le9wYXSzMRJZB4BoxSAKSj74rfP6iSLQpxA
 github.com/google/jsonschema-go v0.4.4/go.mod h1:r5quNTdLOYEz95Ru18zA0ydNbBuYoo9tgaYcxEYhJVE=
 github.com/modelcontextprotocol/go-sdk v1.9.1 h1:rNIV7/c0NLIZpknHmxmdQsl8APoJOUpH/L+vf0NChvI=
 github.com/modelcontextprotocol/go-sdk v1.9.1/go.mod h1:dL7u98E/zjJTGzEq+j30jQ8K2k1mb6LeAH4inEcSGts=
-github.com/rztaylor/singleserve v0.2.2 h1:J6JQlA9GLN0JQ4xrWhTgf9WBuIGScpRVTC7v/nkK6bQ=
-github.com/rztaylor/singleserve v0.2.2/go.mod h1:itfCCKBALzSn3wM+KWYycLld+t/w8XUj0CQXyBp6+hE=
+github.com/rztaylor/singleserve v0.2.3 h1:Fpb6t4HCdqfC5pNoCG8tj/zL7jPmMtqpRtVdwTvhp7c=
+github.com/rztaylor/singleserve v0.2.3/go.mod h1:YSYO4p5NjUD7HYGIsM4HheaqBDo68tUJ3U23Vh6+6UY=
 github.com/segmentio/asm v1.1.3 h1:WM03sfUOENvvKexOLp+pCqgb/WDjsi7EK8gIsICtzhc=
 github.com/segmentio/asm v1.1.3/go.mod h1:Ld3L4ZXGNcSLRg4JBsZ3//1+f/TjYl0Mzen/DQy1EJg=
 github.com/segmentio/encoding v0.5.4 h1:OW1VRern8Nw6ITAtwSZ7Idrl3MXCFwXHPgqESYfvNt0=
