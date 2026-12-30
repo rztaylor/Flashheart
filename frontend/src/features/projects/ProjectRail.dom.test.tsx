@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProjectSummary } from "../../api/board";
+import type { ProjectNames } from "../../api/preferences";
 import { noRuns } from "../../api/runs";
 import type { Scope } from "../../model/scopes";
 import { ProjectRail } from "./ProjectRail";
@@ -49,13 +50,14 @@ const projects = [
   project("quill", "QUI"),
 ];
 
-function setup(scope: Scope = { kind: "all" }) {
+function setup(scope: Scope = { kind: "all" }, names: ProjectNames = "list") {
   const onSelect = vi.fn();
   render(
     <ProjectRail
       projects={projects}
       runs={{ ...noRuns, needsYou: 1, needsYouShown: 4 }}
       scope={scope}
+      names={names}
       onSelect={onSelect}
     />,
   );
@@ -163,6 +165,7 @@ describe("ProjectRail", () => {
         ]}
         runs={noRuns}
         scope={{ kind: "all" }}
+        names="list"
         onSelect={vi.fn()}
       />,
     );
@@ -208,7 +211,12 @@ describe("ProjectRail's older projects", () => {
   const show = (scope: Scope = { kind: "all" }, projects = list) => {
     const onSelect = vi.fn();
     render(
-      <ProjectRail projects={projects} scope={scope} onSelect={onSelect} />,
+      <ProjectRail
+        projects={projects}
+        scope={scope}
+        names="list"
+        onSelect={onSelect}
+      />,
     );
     return { onSelect, user: userEvent.setup() };
   };
@@ -291,7 +299,14 @@ describe("ProjectRail's active projects that do not fit", () => {
   );
   const show = (scope: Scope = { kind: "all" }) => {
     const onSelect = vi.fn();
-    render(<ProjectRail projects={many} scope={scope} onSelect={onSelect} />);
+    render(
+      <ProjectRail
+        projects={many}
+        scope={scope}
+        names="list"
+        onSelect={onSelect}
+      />,
+    );
     return { onSelect, user: userEvent.setup() };
   };
   const more = () =>
@@ -321,9 +336,171 @@ describe("ProjectRail's active projects that do not fit", () => {
   });
 });
 
+// The slide-out list (FH-232): the rail made wider, with every name.
+describe("ProjectRail's slide-out list", () => {
+  const list = [
+    ...projects,
+    project("autumn", "AUT", {
+      lastModified: daysAgo(70),
+      image: "/api/projects/autumn/image?v=1",
+    }),
+  ];
+  const show = (scope: Scope = { kind: "all" }) => {
+    const onSelect = vi.fn();
+    const rail = (at: Scope) => (
+      <>
+        <ProjectRail
+          projects={list}
+          scope={at}
+          names="list"
+          onSelect={onSelect}
+        />
+        <input aria-label="Elsewhere" />
+      </>
+    );
+    const view = render(rail(scope));
+    return {
+      onSelect,
+      user: userEvent.setup(),
+      go: (at: Scope) => view.rerender(rail(at)),
+    };
+  };
+  const names = () =>
+    [...document.querySelectorAll("[data-list-name]")].map(
+      (name) => name.textContent,
+    );
+  const all = ["All projects", "Flashheart", "Gamma", "Quill"];
+  const opened = () =>
+    vi.waitFor(() => expect(names()).toEqual([...all, "Older projects (1)"]));
+  const closed = () => vi.waitFor(() => expect(names()).toEqual([]));
+  const badge = (name: RegExp) => screen.getByRole("button", { name });
+  const filter = () =>
+    screen.getByRole("searchbox", { name: "Filter projects" });
+
+  it("opens with every name when the mouse rests on it, and closes when it leaves", async () => {
+    const { user } = show();
+    expect(names()).toEqual([]);
+    await user.hover(badge(/^GAM/));
+    await opened();
+    await user.unhover(badge(/^GAM/));
+    await closed();
+  });
+
+  it("does not open for a finger", async () => {
+    show();
+    fireEvent.pointerOver(badge(/^GAM/), { pointerType: "touch" });
+    await new Promise((done) => setTimeout(done, 250));
+    expect(names()).toEqual([]);
+  });
+
+  it("closes when a project is chosen, until the mouse reaches another", async () => {
+    const { user, onSelect } = show();
+    await user.hover(badge(/^GAM/));
+    await opened();
+    await user.click(badge(/^GAM/));
+    expect(onSelect).toHaveBeenCalledWith({
+      kind: "project",
+      project: "gamma",
+    });
+    expect(names()).toEqual([]);
+    await user.hover(badge(/^QUI/));
+    await opened();
+  });
+
+  it("opens for the keyboard, moves with the arrow keys and closes on Escape", async () => {
+    const { user } = show();
+    await user.tab();
+    await opened();
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(badge(/^FH/));
+    await user.keyboard("{Escape}");
+    expect(names()).toEqual([]);
+    expect(document.activeElement).toBe(badge(/^FH/));
+    await user.keyboard("{End}");
+    await opened();
+    expect(document.activeElement).toBe(badge(/^Older projects/));
+  });
+
+  it("filters every project as you type, older ones too, and Enter opens the first", async () => {
+    const { user, onSelect, go } = show();
+    await user.hover(badge(/^GAM/));
+    await opened();
+    expect(document.activeElement).toBe(document.body);
+    await user.keyboard("u");
+    expect(document.activeElement).toBe(filter());
+    expect(names()).toEqual(["All projects", "Quill", "AutumnAUT"]);
+    await user.keyboard("t");
+    expect(names()).toEqual(["All projects", "AutumnAUT"]);
+    // The words being typed keep it open without the mouse.
+    await user.unhover(badge(/^AUT/));
+    await new Promise((done) => setTimeout(done, 250));
+    expect(names()).toEqual(["All projects", "AutumnAUT"]);
+    await user.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenCalledWith({
+      kind: "project",
+      project: "autumn",
+    });
+    expect(names()).toEqual([]);
+    // The keyboard goes on from the project chosen.
+    go({ kind: "project", project: "autumn" });
+    expect(document.activeElement).toBe(badge(/^AUT/));
+    expect(names()).toEqual([]);
+  });
+
+  it("says when nothing matches, and Escape leaves the filter", async () => {
+    const { user, onSelect } = show();
+    await user.tab();
+    await opened();
+    await user.keyboard("zz{Enter}");
+    expect(screen.getByText("No project matches")).toBeTruthy();
+    expect(onSelect).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(names()).toEqual([]);
+    expect(document.activeElement).toBe(badge(/^All projects/));
+    await user.keyboard("{ArrowDown}");
+    await opened();
+  });
+
+  it("never takes the keyboard from another field", async () => {
+    const { user } = show();
+    const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+    await user.click(elsewhere);
+    await user.hover(badge(/^GAM/));
+    await opened();
+    await user.keyboard("gam");
+    expect(document.activeElement).toBe(elsewhere);
+    expect((elsewhere as HTMLInputElement).value).toBe("gam");
+    expect(names()).toEqual([...all, "Older projects (1)"]);
+    // Escape puts the list away and still reaches what has the keyboard.
+    const heard = vi.fn();
+    elsewhere.addEventListener("keydown", (event) =>
+      heard(event.defaultPrevented),
+    );
+    await user.keyboard("{Escape}");
+    expect(names()).toEqual([]);
+    expect(heard).toHaveBeenCalledWith(false);
+  });
+
+  it("stays open beside an open pop-out", async () => {
+    const { user, onSelect } = show();
+    await user.hover(badge(/^GAM/));
+    await opened();
+    await user.click(badge(/^Older projects/));
+    await user.unhover(badge(/^Older projects/));
+    await new Promise((done) => setTimeout(done, 250));
+    expect(names()).toContain("Gamma");
+    await user.click(badge(/Autumn/));
+    expect(onSelect).toHaveBeenCalledWith({
+      kind: "project",
+      project: "autumn",
+    });
+    await closed();
+  });
+});
+
 // Full names beside the rail (FH-230): a wave of them, or one label with
 // reduced motion. Rows are 30px tall and 36px wide here.
-describe("ProjectRail's names", () => {
+describe("ProjectRail's name wave", () => {
   const motion = (reduced: boolean) =>
     vi.stubGlobal(
       "matchMedia",
@@ -359,7 +536,7 @@ describe("ProjectRail's names", () => {
 
   it("shows names as the mouse passes, the nearest marked, and none of the Needs you wording", () => {
     motion(false);
-    const { rail } = setup();
+    const { rail } = setup({ kind: "all" }, "wave");
     expect(names()).toEqual([]);
     fireEvent.pointerMove(rail, { clientX: 10, clientY: 45 });
     expect(names()).toContain("Flashheart");
@@ -372,7 +549,7 @@ describe("ProjectRail's names", () => {
 
   it("shows one name, still, with reduced motion", () => {
     motion(true);
-    const { rail } = setup();
+    const { rail } = setup({ kind: "all" }, "wave");
     fireEvent.pointerMove(rail, { clientX: 10, clientY: 45 });
     expect(names()).toEqual(["Flashheart"]);
     fireEvent.pointerLeave(rail);
@@ -381,7 +558,7 @@ describe("ProjectRail's names", () => {
 
   it("hides the names on Escape until the mouse moves again", () => {
     motion(true);
-    const { rail } = setup();
+    const { rail } = setup({ kind: "all" }, "wave");
     fireEvent.pointerMove(rail, { clientX: 10, clientY: 45 });
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(names()).toEqual([]);
@@ -391,7 +568,7 @@ describe("ProjectRail's names", () => {
 
   it("does not open for a finger", () => {
     motion(true);
-    const { rail } = setup();
+    const { rail } = setup({ kind: "all" }, "wave");
     fireEvent.pointerMove(rail, {
       clientX: 10,
       clientY: 45,
@@ -403,7 +580,7 @@ describe("ProjectRail's names", () => {
   it("moves between rows with the arrow keys, Home and End, naming the one focused", async () => {
     motion(true);
     const user = userEvent.setup();
-    const { badges } = setup();
+    const { badges } = setup({ kind: "all" }, "wave");
     await user.tab();
     expect(document.activeElement).toBe(badges[0]);
     expect(names()).toEqual(["All projects"]);

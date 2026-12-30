@@ -41,9 +41,17 @@ const (
 	EditorMarkdown  = "markdown"
 )
 
+// ProjectNames values for UI.ProjectNames: how the rail shows full project
+// names (FH-232).
+const (
+	ProjectNamesList = "list"
+	ProjectNamesWave = "wave"
+)
+
 var (
 	themes        = []string{ThemeSystem, ThemeLight, ThemeDark}
 	editors       = []string{EditorFormatted, EditorMarkdown}
+	projectNames  = []string{ProjectNamesList, ProjectNamesWave}
 	densities     = []string{DensityCompact, DensityNormal, DensityDetailed}
 	hiddenColumns = []string{"backlog"}
 	colourBys     = []string{"type", "priority", "age", "none"}
@@ -61,7 +69,7 @@ var (
 func Choices() map[string][]string {
 	return map[string][]string{
 		"theme": slices.Clone(themes), "density": slices.Clone(densities), "colourBy": slices.Clone(colourBys),
-		"editor": slices.Clone(editors), "hiddenColumns": slices.Clone(hiddenColumns),
+		"editor": slices.Clone(editors), "projectNames": slices.Clone(projectNames), "hiddenColumns": slices.Clone(hiddenColumns),
 		"view": slices.Clone(views), "state": slices.Clone(states), "age": slices.Clone(ages),
 	}
 }
@@ -124,6 +132,10 @@ type UI struct {
 	// Editor is how the ticket page's section editor opens: formatted (a
 	// live preview) or markdown (the text as written; FH-16).
 	Editor string `yaml:"editor"`
+	// ProjectNames is how full names come out of the project rail: list, the
+	// rail sliding out with all of them, or wave, those around the mouse
+	// (FH-232).
+	ProjectNames string `yaml:"project_names"`
 	// Scopes remembers the view and filters per project name, or "all" for
 	// All projects (VIEW-7).
 	Scopes map[string]Scope `yaml:"scopes,omitempty"`
@@ -194,7 +206,7 @@ func Defaults() Config {
 		EventRetentionDays: 90,
 		DoneColumnLimit:    20,
 		Attachments:        Attachments{MaxBytes: 20 << 20},
-		UI:                 UI{Theme: ThemeSystem, Density: DensityNormal, ColourBy: "type", HiddenColumns: []string{}, Editor: EditorFormatted},
+		UI:                 UI{Theme: ThemeSystem, Density: DensityNormal, ColourBy: "type", HiddenColumns: []string{}, Editor: EditorFormatted, ProjectNames: ProjectNamesList},
 	}
 }
 
@@ -276,6 +288,7 @@ func (u UI) problems() []string {
 	oneOf("ui.density", u.Density, densities)
 	oneOf("ui.colour_by", u.ColourBy, colourBys)
 	oneOf("ui.editor", u.Editor, editors)
+	oneOf("ui.project_names", u.ProjectNames, projectNames)
 	for _, column := range u.HiddenColumns {
 		oneOf("ui.hidden_columns", column, hiddenColumns)
 	}

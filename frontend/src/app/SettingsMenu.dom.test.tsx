@@ -16,6 +16,7 @@ function setup({
   const user = userEvent.setup();
   const on = {
     theme: vi.fn(),
+    names: vi.fn(),
     merge: vi.fn(),
     archive: vi.fn(),
     about: vi.fn(),
@@ -25,6 +26,8 @@ function setup({
       <SettingsMenu
         theme={theme}
         onTheme={on.theme}
+        projectNames="list"
+        onProjectNames={on.names}
         hasProjects={hasProjects}
         onMerge={on.merge}
         onArchive={on.archive}
@@ -51,17 +54,37 @@ describe("SettingsMenu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("lists Theme, merge, archive and About", async () => {
+  it("lists Theme, Project names, merge, archive and About", async () => {
     const { user, gear } = setup({ theme: "dark" });
     await user.click(gear);
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent),
     ).toEqual([
       "ThemeDark",
+      "Project namesList",
       "Merge project into…",
       "Archive project…",
       "About Flashheart",
     ]);
+  });
+
+  it("offers project names as a slide-out list or a wave (FH-232)", async () => {
+    const { user, gear, on, item } = setup();
+    await user.click(gear);
+    await user.click(item(/^Project names/));
+    expect(
+      screen
+        .getAllByRole("menuitemradio")
+        .map((choice) => [
+          choice.textContent,
+          choice.getAttribute("aria-checked"),
+        ]),
+    ).toEqual([
+      ["List", "true"],
+      ["Wave", "false"],
+    ]);
+    await user.click(screen.getByRole("menuitemradio", { name: "Wave" }));
+    expect(on.names).toHaveBeenCalledWith("wave");
   });
 
   it.each([
@@ -113,7 +136,7 @@ describe("SettingsMenu", () => {
     await user.keyboard("{End}");
     expect(focused()).toBe("About Flashheart");
     await user.keyboard("{Home}{ArrowDown}");
-    expect(focused()).toBe("Merge project into…");
+    expect(focused()).toContain("Project names");
   });
 
   it("opens and leaves the submenu by keyboard, Escape one step at a time", async () => {

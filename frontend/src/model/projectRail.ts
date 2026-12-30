@@ -27,12 +27,12 @@ export function splitProjects<T extends Dated>(
   return { recent, older };
 }
 
-// The rail's fixed parts in pixels, as ProjectRail lays them out: its padding
-// and the rule under All projects, then the gap, divider and row of Older
+// The rail's fixed parts in pixels, as ProjectRail lays them out: its padding,
+// All projects and the rule under it, then the gap, divider and row of Older
 // projects. A row is never shorter than smallestRow.
-const fixed = 19;
-const olderPart = 67;
-const smallestRow = 24;
+const fixed = 55;
+const olderPart = 71;
+const smallestRow = 28;
 
 // railCapacity is how many rows fit under All projects in a rail this tall;
 // no limit until it has been measured.
@@ -42,7 +42,7 @@ export function railCapacity(
 ): number {
   if (!height) return Number.POSITIVE_INFINITY;
   const free = height - fixed - (hasOlder ? olderPart : 0);
-  return Math.floor(free / smallestRow) - 1;
+  return Math.floor(free / smallestRow);
 }
 
 // fitProjects splits the recent projects into those shown on the rail and
@@ -66,6 +66,25 @@ export function fitProjects<T extends { name: string }>(
     shown: recent.filter((project) => kept.has(project)),
     extra: recent.filter((project) => !kept.has(project)),
   };
+}
+
+// matchProjects are the projects whose name, folder name or key holds the
+// query (FH-232): those whose key or name starts with it first, each group
+// in the order given.
+export function matchProjects<
+  T extends { name: string; displayName: string; key: string },
+>(projects: T[], query: string): T[] {
+  const wanted = query.trim().toLowerCase();
+  const first: T[] = [];
+  const rest: T[] = [];
+  for (const project of projects) {
+    const texts = [project.key, project.displayName, project.name].map((text) =>
+      text.toLowerCase(),
+    );
+    if (texts.some((text) => text.startsWith(wanted))) first.push(project);
+    else if (texts.some((text) => text.includes(wanted))) rest.push(project);
+  }
+  return [...first, ...rest];
 }
 
 // PROJECT_COLOURS is how many project colours the tokens hold

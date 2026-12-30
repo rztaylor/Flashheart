@@ -2891,3 +2891,26 @@ which means the archive.
 The native tooltip is gone, since it would open over the wave. The counts it
 listed stay in each button's accessible name and in the Overview's Projects
 list.
+
+## 2026-12-30 — D100: The rail slides out as a list of names, with the wave as a choice
+
+After using the wave (D99) the user preferred the slide-out index from the
+same mocks: every name can be read at once, where the wave shows about five,
+so finding a project does not mean moving along the list.
+
+Decision (FH-232): the list is the default and the wave stays as a choice,
+*Project names* in the Settings menu, saved as `ui.project_names` (`list` or
+`wave`) with the other preferences (CFG-2). The rail, the pop-outs, the
+colours and the 48px width of D99 stay for both.
+
+The list differs from the mock. The mock rested at 24px with single letters
+and opened a panel over the rail with rows of its own. Here the rail keeps
+its keys and becomes the list by growing wider, so no mark moves under the
+pointer. The mock also gave its filter the keyboard as soon as it opened,
+which would take it from a comment being typed when the mouse crosses the
+rail. Here typing reaches the filter only when no other field has the
+keyboard.
+
+Marks grew from 22px to 26px at the user's request, and rows to 28 to 36px,
+so 22 active projects fit an 800px window rather than 26. The rest go into
+the *more active projects* pop-out, as before.

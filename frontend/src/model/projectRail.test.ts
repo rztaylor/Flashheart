@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   fitProjects,
+  matchProjects,
   PROJECT_COLOURS,
   projectColours,
   RECENT_DAYS,
@@ -109,10 +110,38 @@ describe("railCapacity", () => {
   it("counts rows at their smallest, less what is always there", () => {
     const without = railCapacity(744, false);
     expect(without).toBeGreaterThan(railCapacity(744, true));
-    expect(railCapacity(744 + 24, true)).toBe(railCapacity(744, true) + 1);
+    expect(railCapacity(744 + 28, true)).toBe(railCapacity(744, true) + 1);
   });
 
   it("is unlimited until the rail has been measured", () => {
     expect(railCapacity(undefined, true)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+// Typing in the slide-out list filters every project (FH-232).
+describe("matchProjects", () => {
+  const list = [
+    { name: "tidepool", displayName: "Tidepool", key: "TID" },
+    { name: "old-harbour", displayName: "Old Harbour", key: "OLD" },
+    { name: "harbour", displayName: "Harbour", key: "HAR" },
+    { name: "atlas", displayName: "Star Chart", key: "SC" },
+  ];
+  const found = (query: string) =>
+    matchProjects(list, query).map((project) => project.key);
+
+  it("finds names, folder names and keys, whatever their case", () => {
+    expect(found("chart")).toEqual(["SC"]);
+    expect(found("ATLAS")).toEqual(["SC"]);
+    expect(found(" tid ")).toEqual(["TID"]);
+    expect(found("zebra")).toEqual([]);
+  });
+
+  it("puts keys and names that start with it first, each in the order given", () => {
+    expect(found("har")).toEqual(["HAR", "OLD", "SC"]);
+    expect(found("o")).toEqual(["OLD", "TID", "HAR"]);
+  });
+
+  it("keeps them all for an empty query", () => {
+    expect(found(" ")).toEqual(["TID", "OLD", "HAR", "SC"]);
   });
 });

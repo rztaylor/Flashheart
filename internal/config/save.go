@@ -44,6 +44,7 @@ func SetUI(data []byte, ui UI) ([]byte, error) {
 	remove(uiNode, "virtual_columns")
 	set(uiNode, "hidden_columns", flowList(ui.HiddenColumns))
 	set(uiNode, "editor", scalarNode(ui.Editor, "!!str"))
+	set(uiNode, "project_names", scalarNode(ui.ProjectNames, "!!str"))
 	if len(ui.Scopes) == 0 {
 		remove(uiNode, "scopes")
 	} else {

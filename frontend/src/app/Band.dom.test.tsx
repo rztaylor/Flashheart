@@ -29,6 +29,8 @@ function renderBand(view: "board" | "ticket") {
         <SettingsMenu
           theme="system"
           onTheme={vi.fn()}
+          projectNames="list"
+          onProjectNames={vi.fn()}
           hasProjects
           onMerge={vi.fn()}
           onArchive={vi.fn()}

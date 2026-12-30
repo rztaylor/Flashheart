@@ -23,9 +23,10 @@
   ui-layout.md §8; KeyBadge draws a project's image in place of its key
   when it has one, FH-151) → `features/<feature>/` (board,
   card, editing, editor, overview, workstreams, table, projects (the
-  rail (FH-230): `NameWave` draws the names over the pure shape in
-  `wave.ts`, `ProjectPopout` is both pop-outs, and `model/projectRail`
-  holds the 30-day split, how many fit and each project's colour; and `ProjectImageMenu`, the page header's badge as the control
+  rail (FH-230): `useSlideOut` says when it is out as a list of names
+  (FH-232); `NameWave`, the other choice, draws them over the pure shape in
+  `wave.ts`; `ProjectPopout` is both pop-outs, and `model/projectRail`
+  holds the 30-day split, how many fit, the filter and each project's colour; and `ProjectImageMenu`, the page header's badge as the control
   that chooses, replaces or removes the project's image through
   `api/files`), filters, archive; later
   settings) → `app/`

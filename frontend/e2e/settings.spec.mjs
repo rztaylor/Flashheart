@@ -126,6 +126,43 @@ test("a theme chosen in the submenu applies at once and survives a reload", asyn
   await page.keyboard.press("Escape");
 });
 
+test("project names show in a list or a wave, and the choice survives a reload", async () => {
+  await open(page, "#/p/flashheart/board");
+  const choose = async (name) => {
+    await (await menu())
+      .getByRole("menuitem", { name: /^Project names/ })
+      .click();
+    await (await menu()).getByRole("menuitemradio", { name }).click();
+  };
+  await choose("Wave");
+  for (const theme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await shot(page, `settings-project-names-1440-${theme}`, {
+      keepFocus: true,
+    });
+    await expectNoAxeViolations(page, `project names menu ${theme}`);
+  }
+  await expect.poll(config).toContain("project_names: wave");
+  await page.reload();
+  await expectConnected(page);
+  const mark = page
+    .getByRole("navigation", { name: "Projects" })
+    .getByRole("button", { name: /: Flashheart / });
+  await mark.hover();
+  await expect(page.locator("[data-wave-name]")).toHaveText("Flashheart");
+  await expect(page.locator("[data-list-name]")).toHaveCount(0);
+  await choose("List");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect.poll(config).toContain("project_names: list");
+  await mark.hover();
+  await expect(
+    page.locator("[data-list-name]").filter({ hasText: "Flashheart" }),
+  ).toBeVisible();
+  await expect(page.locator("[data-wave-name]")).toHaveCount(0);
+  await page.mouse.move(700, 600);
+});
+
 test("the menu works from the keyboard and returns to the gear", async () => {
   await open(page, "#/p/flashheart/board");
   const item = (name) => page.getByRole("menuitem", { name });
@@ -138,6 +175,8 @@ test("the menu works from the keyboard and returns to the gear", async () => {
   ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(item("Theme")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(item(/^Project names/)).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(item("Merge project into…")).toBeFocused();
   await page.keyboard.press("End");

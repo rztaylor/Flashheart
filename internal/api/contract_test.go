@@ -285,7 +285,7 @@ func runContract(t *testing.T) *contract {
 	workstream := decodeAs[WorkstreamResponse](t, get("workstream", "/api/projects/{project}/workstreams/{slug}", "/api/projects/alpha/workstreams/board-ui", WorkstreamResponse{})).Workstream
 	c.do(exchange{name: "preferences-saved", route: "PATCH /api/preferences", method: http.MethodPatch, path: "/api/preferences", status: http.StatusNoContent,
 		body: map[string]any{
-			"theme": "dark", "density": "compact", "colourBy": "priority", "hiddenColumns": []string{"backlog"}, "editor": "markdown",
+			"theme": "dark", "density": "compact", "colourBy": "priority", "hiddenColumns": []string{"backlog"}, "editor": "markdown", "projectNames": "wave",
 			"scopes": map[string]any{"alpha": map[string]any{
 				"view": "board", "type": map[string]any{"include": []string{"bug"}, "exclude": []string{}}, "priority": map[string]any{"include": []string{}, "exclude": []string{"low"}},
 				"workstream": map[string]any{"include": []string{"board-ui"}, "exclude": []string{}}, "age": map[string]any{"include": []string{"week"}, "exclude": []string{}}, "state": "blocked",
