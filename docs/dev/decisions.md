@@ -2850,3 +2850,44 @@ section is a warning, not a problem, for both agents, since the skill
 works without it. Where `~/.claude/skills` and `~/.agents/skills` link to
 one folder (as on the user's machine), the agents share the skill, so
 uninstalling one leaves it while the other is set up.
+
+## 2026-12-30 — D99: The rail names projects in a wave and puts quiet ones in a pop-out
+
+The user has 23 projects. At 64px wide with 48px tiles, 13 fitted an 800px
+window, and grey two- and three-letter keys were hard to tell apart.
+
+Decision (FH-230): the rail is 48px wide with rows of 32px that shrink to
+24px (WCAG 2.5.8's smallest target). Full names push out
+beside it in a wave as the mouse or focus passes, over rows that stay still,
+so a target never moves under the pointer. Projects with no change for 30
+days, by the `lastModified` the API already sends, wait in an Older projects
+pop-out whose button repeats their Needs you count and repair mark, pinned
+to the rail's foot below a divider and at least 30px of space. The
+project on screen is always on the rail.
+
+Each project has a colour of its own, a new role (ui-layout.md §7) apart
+from line colours, which still mean workstreams only. It comes from the
+project's name in the frontend, clashes resolved in alphabetical order, so
+it never changes with activity. Adding or archiving a project can
+occasionally move another's colour. Storing the colour in `project.yaml`
+would prevent that, but adds a field to the board format and a control to
+manage it, for a small gain.
+
+Options shown as interactive mocks: the wave alone; a 24px rail of single
+letters that slides out a filterable list (thinner, but it has to be opened
+nearly every time); a 44px rail of the last week's projects with a folder
+for the rest. The user chose the wave with the folder, at 30 days, and
+without Needs you wording in the wave, as the count on the mark is enough.
+The mock and the first build were 36px wide; the user asked for 48px after
+seeing it.
+
+Active projects that do not fit even at 24px a row go into a second pop-out,
+straight after the last that fits, rather than scrolling out of sight or
+joining Older projects: the user preferred that Older projects keep its one
+meaning. Both pop-outs are plain icons with no background, so they are not
+taken for projects. Older projects is a clock turning back, not the box,
+which means the archive.
+
+The native tooltip is gone, since it would open over the wave. The counts it
+listed stay in each button's accessible name and in the Overview's Projects
+list.

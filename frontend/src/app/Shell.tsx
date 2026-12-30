@@ -418,9 +418,10 @@ export function Shell({
               </EditorModeProvider>
             </main>
           ) : (
-            // The rail is a slim column of key badges at every width from 48rem
-            // (FH-150), so the board keeps its width with the panel open too.
-            <div className="grid min-h-0 grid-cols-1 md:grid-cols-[4rem_minmax(0,1fr)_auto]">
+            // The rail is a thin column of marks at every width from 48rem
+            // (FH-150, FH-230), so the board keeps its width with the panel
+            // open too.
+            <div className="grid min-h-0 grid-cols-1 md:grid-cols-[3rem_minmax(0,1fr)_auto]">
               <div className="hidden min-h-0 border-r border-rail-rule bg-rail md:block">
                 <ProjectRail
                   projects={summaries}

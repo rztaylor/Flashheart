@@ -309,6 +309,14 @@
   `workstream-editing.spec.mjs` shows a taken title at the field (axe,
   390 px in both themes) and a title written to disk in the POST's
   `page.route` handler refused by the server.
+- The project rail (FH-230, D99): the 30-day split and the colours in
+  `model/projectRail.test.ts`, the wave's shape in `projects/wave.test.ts`,
+  names, keys, reduced motion and the pop-out in
+  `ProjectRail.dom.test.tsx`, colour contrast in `tokens.test.ts`; in the
+  browser, `rail.spec.mjs` and `rail-many.spec.mjs` (24 recent and six
+  older projects in an 800px window, the moving wave, axe). `open` in
+  support.mjs asks for reduced motion, so a step that needs the wave turns
+  it back on after opening.
 - A project's image (FH-151, D82): the crop, scale, PNG output, EXIF
   orientation and refusals (not an image, a header claiming too many
   pixels, a truncated picture) are table tests in `imagefit`; the

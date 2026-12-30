@@ -1,4 +1,11 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 interface PopoverProps {
   // label is the button's accessible name ("Type: 2 chosen").
@@ -9,9 +16,13 @@ interface PopoverProps {
   // active highlights the button, as an applied filter.
   active?: boolean;
   // badge draws nothing of its own, for a button that is a badge (the page
-  // header's Project image menu, FH-151).
-  variant?: "field" | "badge";
+  // header's Project image menu, FH-151). rail fills a row of the project
+  // rail and opens beside it, level with the row where the window allows
+  // (FH-230).
+  variant?: "field" | "badge" | "rail";
   align?: "start" | "end";
+  // onOpenChange hears each opening and closing.
+  onOpenChange?(open: boolean): void;
   // children receives close, for choices that finish with one pick.
   children(close: () => void): ReactNode;
 }
@@ -26,12 +37,44 @@ export function Popover({
   active,
   variant = "field",
   align = "start",
+  onOpenChange,
   children,
 }: PopoverProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const beside = variant === "rail";
+  // Beside the rail, the panel is centred on its button, then moved to stay
+  // between the band and the window's foot.
+  useLayoutEffect(() => {
+    if (!open || !beside || !box.current || !trigger.current) return;
+    const button = trigger.current.getBoundingClientRect();
+    const height = box.current.offsetHeight;
+    const centred = button.top + button.height / 2 - height / 2;
+    const top = Math.max(
+      64,
+      Math.min(centred, window.innerHeight - height - 8),
+    );
+    box.current.style.top = `${top - button.top}px`;
+  }, [open, beside]);
+  const heard = useRef(onOpenChange);
+  heard.current = onOpenChange;
+  const wasOpen = useRef(false);
+  // Before the paint, so what gives way to the panel goes as it opens.
+  useLayoutEffect(() => {
+    if (open !== wasOpen.current) heard.current?.(open);
+    wasOpen.current = open;
+  }, [open]);
+  // Going away while open is a closing too.
+  useEffect(
+    () => () => {
+      if (wasOpen.current) heard.current?.(false);
+      wasOpen.current = false;
+    },
+    [],
+  );
   useEffect(() => {
     if (!open) return;
     const away = (event: PointerEvent) => {
@@ -60,7 +103,7 @@ export function Popover({
     // biome-ignore lint/a11y/noStaticElementInteractions: focus leaving closes the disclosure; the button inside is the control.
     <div
       ref={root}
-      className="relative"
+      className={beside ? "relative h-full" : "relative"}
       // Tabbing to a control outside closes it; a click on something that
       // takes no focus (a segment's label) blurs with no related target and
       // leaves it open for that click, while the pointerdown handler closes
@@ -79,26 +122,33 @@ export function Popover({
         title={iconOnly ? label : undefined}
         onClick={() => setOpen(!open)}
         className={
-          variant === "badge"
-            ? `flex shrink-0 rounded-control transition-shadow hover:ring-2 hover:ring-ink-muted/40 ${
-                open ? "ring-2 ring-ink-muted/40" : ""
+          beside
+            ? `grid size-full place-items-center focus-visible:-outline-offset-2 ${
+                open ? "bg-on-rail/8" : ""
               }`
-            : `flex h-8 items-center gap-1.5 rounded-control border px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                active
-                  ? "border-select bg-select-surface text-ink ring-1 ring-select"
-                  : open
-                    ? "border-ink-muted bg-card text-ink"
-                    : "border-rule bg-card text-ink hover:border-ink-muted"
-              }`
+            : variant === "badge"
+              ? `flex shrink-0 rounded-control transition-shadow hover:ring-2 hover:ring-ink-muted/40 ${
+                  open ? "ring-2 ring-ink-muted/40" : ""
+                }`
+              : `flex h-8 items-center gap-1.5 rounded-control border px-2.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                  active
+                    ? "border-select bg-select-surface text-ink ring-1 ring-select"
+                    : open
+                      ? "border-ink-muted bg-card text-ink"
+                      : "border-rule bg-card text-ink hover:border-ink-muted"
+                }`
         }
       >
         {button}
       </button>
       {open ? (
         <div
+          ref={box}
           id={panel}
-          className={`absolute top-full z-30 mt-1.5 min-w-48 rounded-control bg-popover p-1.5 text-ink shadow-popover ${
-            align === "end" ? "right-0" : "left-0"
+          className={`absolute z-30 min-w-48 rounded-control bg-popover p-1.5 text-ink shadow-popover ${
+            beside
+              ? "left-full ml-1.5 max-h-[calc(100vh-4.5rem)] overflow-y-auto"
+              : `top-full mt-1.5 ${align === "end" ? "right-0" : "left-0"}`
           }`}
         >
           {children(close)}
