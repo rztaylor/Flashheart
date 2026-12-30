@@ -153,10 +153,14 @@ watches the root and keeps an in-memory index; the UI is optional.
   **Needs you** count, sorted by most recent activity; **All projects** shows
   every project's tickets and runs together. A project's Needs you count is
   what the Needs you filter shows for it (`VIEW-2`, FH-186). The rail
-  keeps the projects changed in the last 30 days and the one on screen;
+  keeps the projects changed in the last 30 days, or the time chosen in
+  Settings (7, 14, 30, 90 or 365 days; FH-234), and the one on screen;
   the rest are in its **Older projects** pop-out, and recent ones that do
   not fit the window in another; each shows when a project inside needs the
-  user (FH-230).
+  user (FH-230). A project's activity is the newest change to its tickets,
+  their reviews, comments and attachments, or its workstreams; its settings
+  and image do not count, except that a project with none of these has the
+  date of its settings (FH-233).
 - `PRJ-7` A live project can be merged into another live project with a
   key of its own: its tickets, live and archived, and its workstreams join
   the target keeping their ids, and the target owns the source's keys as
@@ -916,7 +920,8 @@ Tool contracts: `docs/dev/specs/agent-protocol.md` §7.
 - `CFG-1` Settings live in `<root>/.flashheart/config.yaml` (global) and
   `project.yaml` (per project): quiet threshold, event retention, done-column
   limit, `auto_create_projects`, `enforce_handoff`, attachment limits.
-- `CFG-2` UI preferences (theme, how project names show, density, colour by, hidden columns, each
+- `CFG-2` UI preferences (theme, how project names show, when a
+  project is an older one, density, colour by, hidden columns, each
   project's view and filters, the finished workstreams expanded, and the
   section editor's Formatted or Markdown view, `EDIT-12`) are
   saved through the backend in the global config, never in browser storage.
@@ -1018,7 +1023,7 @@ Pop in light and Night Service, in black and neutral charcoal, in dark
   projects** and **Older projects**, full names sliding out with it, or
   in a wave, as the mouse or focus reaches it; top bar with view switcher (Overview · Workstreams · Table ·
   Board), search, filters, density, virtual-column toggles; quiet backend
-  status, a Settings gear (theme, project names, merge or archive a project, About with
+  status, a Settings gear (theme, project names, older projects, merge or archive a project, About with
   the version and board root) and Quit.
 - **Board**: columns, cards, live badges; card panel slides over from the
   right and keeps the board visible.

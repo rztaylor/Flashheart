@@ -14,10 +14,13 @@ All notable changes to this project are documented here. The project follows
   at the sidebar, or moving to it with the keyboard, slides it out as a list
   with every project's full name; typing filters it. A wave of the names
   around the mouse can be chosen instead: *Project names* in the Settings
-  menu. Projects with no changes for 30 days move to an Older projects
+  menu. Projects with no changes for a month move to an Older projects
   pop-out at the foot, which shows when something inside needs you; active
   projects that do not fit the window go into a second one. This replaces
   the browser tooltip, whose ticket counts are in the All projects Overview.
+- **Choose when a quiet project moves to Older projects** (FH-234, D101):
+  after 7 days, 14 days, 1 month, 3 months or 1 year, under *Older projects*
+  in the Settings menu. It is 1 month until you choose.
 - The flashheart skill is a short guide with detailed pages (FH-189,
   D98). The guide says what Flashheart is for, the rules, the session
   loop and which page to read before each kind of task; pages on writing
@@ -97,6 +100,9 @@ All notable changes to this project are documented here. The project follows
 
 ### Fixed
 
+- **Choosing a project's image no longer makes the project look active.**
+  Only changes to its tickets and workstreams do, so an old project stays in
+  Older projects when you change its image or settings (FH-233).
 - **The board opens in Safari.** It used to say "Authentication required",
   because Safari drops the cookie that signs the browser in to a local
   address. Singleserve 0.2.3 gives such browsers a fallback cookie; other

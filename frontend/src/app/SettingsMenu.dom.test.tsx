@@ -17,6 +17,7 @@ function setup({
   const on = {
     theme: vi.fn(),
     names: vi.fn(),
+    older: vi.fn(),
     merge: vi.fn(),
     archive: vi.fn(),
     about: vi.fn(),
@@ -28,6 +29,8 @@ function setup({
         onTheme={on.theme}
         projectNames="list"
         onProjectNames={on.names}
+        olderAfter="30d"
+        onOlderAfter={on.older}
         hasProjects={hasProjects}
         onMerge={on.merge}
         onArchive={on.archive}
@@ -54,7 +57,7 @@ describe("SettingsMenu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("lists Theme, Project names, merge, archive and About", async () => {
+  it("lists Theme, Project names, Older projects, merge, archive and About", async () => {
     const { user, gear } = setup({ theme: "dark" });
     await user.click(gear);
     expect(
@@ -62,6 +65,7 @@ describe("SettingsMenu", () => {
     ).toEqual([
       "ThemeDark",
       "Project namesList",
+      "Older projects1 month",
       "Merge project into…",
       "Archive project…",
       "About Flashheart",
@@ -85,6 +89,28 @@ describe("SettingsMenu", () => {
     ]);
     await user.click(screen.getByRole("menuitemradio", { name: "Wave" }));
     expect(on.names).toHaveBeenCalledWith("wave");
+  });
+
+  it("offers five times until a project is an older one (FH-234)", async () => {
+    const { user, gear, on, item } = setup();
+    await user.click(gear);
+    await user.click(item(/^Older projects/));
+    expect(
+      screen
+        .getAllByRole("menuitemradio")
+        .map((choice) => [
+          choice.textContent,
+          choice.getAttribute("aria-checked"),
+        ]),
+    ).toEqual([
+      ["7 days", "false"],
+      ["14 days", "false"],
+      ["1 month", "true"],
+      ["3 months", "false"],
+      ["1 year", "false"],
+    ]);
+    await user.click(screen.getByRole("menuitemradio", { name: "7 days" }));
+    expect(on.older).toHaveBeenCalledWith("7d");
   });
 
   it.each([

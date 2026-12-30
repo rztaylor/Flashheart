@@ -465,7 +465,8 @@ type Project struct {
 	Image, ImageVersion string
 	// Warnings are problems with project-level files (project.yaml, keys).
 	Warnings []string
-	// LastModified is the newest modification time among the project's files.
+	// LastModified is the newest modification time among the project's
+	// ticket and workstream files, or project.yaml's when it has none.
 	LastModified time.Time
 }
 

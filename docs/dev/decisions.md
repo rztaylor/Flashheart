@@ -2914,3 +2914,20 @@ keyboard.
 Marks grew from 22px to 26px at the user's request, and rows to 28 to 36px,
 so 22 active projects fit an 800px window rather than 26. The rest go into
 the *more active projects* pop-out, as before.
+
+## 2026-12-30 — D101: Older projects go by work, after a time the user chooses
+
+Two changes to what D99 calls an older project.
+
+A project's last activity was the newest of all the files the board reads for
+it, `project.yaml` among them. Choosing an image rewrites that file, so
+giving old projects images brought them all back to the rail (FH-233). Now
+only its work counts: tickets, their reviews, comments and attachments, and
+workstreams. `project.yaml` dates a project only while it has none of these,
+so a new project is not an older one from the start. It stays in the board's
+fingerprint, so an open page still shows a new image or name at once.
+
+The 30 days are now the default of five times in the Settings menu: 7 days,
+14 days, 1 month, 3 months and 1 year (FH-234). They are saved in days, as
+`ui.older_projects_after: 30d`, so a month is always 30 days and nobody has
+to ask whether `1m` is a month or a minute.

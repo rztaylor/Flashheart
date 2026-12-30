@@ -48,10 +48,15 @@ const (
 	ProjectNamesWave = "wave"
 )
 
+// OlderAfterMonth is the usual UI.OlderAfter: a project with no changes for
+// 30 days is an older one (FH-230, FH-234).
+const OlderAfterMonth = "30d"
+
 var (
 	themes        = []string{ThemeSystem, ThemeLight, ThemeDark}
 	editors       = []string{EditorFormatted, EditorMarkdown}
 	projectNames  = []string{ProjectNamesList, ProjectNamesWave}
+	olderAfters   = []string{"7d", "14d", OlderAfterMonth, "90d", "365d"}
 	densities     = []string{DensityCompact, DensityNormal, DensityDetailed}
 	hiddenColumns = []string{"backlog"}
 	colourBys     = []string{"type", "priority", "age", "none"}
@@ -69,7 +74,7 @@ var (
 func Choices() map[string][]string {
 	return map[string][]string{
 		"theme": slices.Clone(themes), "density": slices.Clone(densities), "colourBy": slices.Clone(colourBys),
-		"editor": slices.Clone(editors), "projectNames": slices.Clone(projectNames), "hiddenColumns": slices.Clone(hiddenColumns),
+		"editor": slices.Clone(editors), "projectNames": slices.Clone(projectNames), "olderAfter": slices.Clone(olderAfters), "hiddenColumns": slices.Clone(hiddenColumns),
 		"view": slices.Clone(views), "state": slices.Clone(states), "age": slices.Clone(ages),
 	}
 }
@@ -136,6 +141,10 @@ type UI struct {
 	// rail sliding out with all of them, or wave, those around the mouse
 	// (FH-232).
 	ProjectNames string `yaml:"project_names"`
+	// OlderAfter is how long a project goes without changes before it moves
+	// from the rail to the older projects: 7, 14, 30, 90 or 365 days, as
+	// 30d (FH-234).
+	OlderAfter string `yaml:"older_projects_after"`
 	// Scopes remembers the view and filters per project name, or "all" for
 	// All projects (VIEW-7).
 	Scopes map[string]Scope `yaml:"scopes,omitempty"`
@@ -206,7 +215,7 @@ func Defaults() Config {
 		EventRetentionDays: 90,
 		DoneColumnLimit:    20,
 		Attachments:        Attachments{MaxBytes: 20 << 20},
-		UI:                 UI{Theme: ThemeSystem, Density: DensityNormal, ColourBy: "type", HiddenColumns: []string{}, Editor: EditorFormatted, ProjectNames: ProjectNamesList},
+		UI:                 UI{Theme: ThemeSystem, Density: DensityNormal, ColourBy: "type", HiddenColumns: []string{}, Editor: EditorFormatted, ProjectNames: ProjectNamesList, OlderAfter: OlderAfterMonth},
 	}
 }
 
@@ -289,6 +298,7 @@ func (u UI) problems() []string {
 	oneOf("ui.colour_by", u.ColourBy, colourBys)
 	oneOf("ui.editor", u.Editor, editors)
 	oneOf("ui.project_names", u.ProjectNames, projectNames)
+	oneOf("ui.older_projects_after", u.OlderAfter, olderAfters)
 	for _, column := range u.HiddenColumns {
 		oneOf("ui.hidden_columns", column, hiddenColumns)
 	}

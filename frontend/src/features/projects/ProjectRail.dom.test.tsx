@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProjectSummary } from "../../api/board";
-import type { ProjectNames } from "../../api/preferences";
+import type { OlderAfter, ProjectNames } from "../../api/preferences";
 import { noRuns } from "../../api/runs";
 import type { Scope } from "../../model/scopes";
 import { ProjectRail } from "./ProjectRail";
@@ -58,6 +58,7 @@ function setup(scope: Scope = { kind: "all" }, names: ProjectNames = "list") {
       runs={{ ...noRuns, needsYou: 1, needsYouShown: 4 }}
       scope={scope}
       names={names}
+      olderAfter="30d"
       onSelect={onSelect}
     />,
   );
@@ -166,6 +167,7 @@ describe("ProjectRail", () => {
         runs={noRuns}
         scope={{ kind: "all" }}
         names="list"
+        olderAfter="30d"
         onSelect={vi.fn()}
       />,
     );
@@ -208,13 +210,18 @@ describe("ProjectRail's older projects", () => {
     }),
     project("summer", "SUM", { lastModified: daysAgo(150), needsRepair: 1 }),
   ];
-  const show = (scope: Scope = { kind: "all" }, projects = list) => {
+  const show = (
+    scope: Scope = { kind: "all" },
+    projects = list,
+    olderAfter: OlderAfter = "30d",
+  ) => {
     const onSelect = vi.fn();
     render(
       <ProjectRail
         projects={projects}
         scope={scope}
         names="list"
+        olderAfter={olderAfter}
         onSelect={onSelect}
       />,
     );
@@ -234,6 +241,15 @@ describe("ProjectRail's older projects", () => {
       project: "autumn",
     });
     expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("counts older from the chosen time, and says it (FH-234)", async () => {
+    const { user } = show({ kind: "all" }, list, "90d");
+    expect(screen.getByRole("button", { name: /Autumn/ })).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: /^Older projects \(1\)/ }),
+    );
+    expect(screen.getByText("No changes for 3 months")).toBeTruthy();
   });
 
   it("says on the button what inside needs the user or repair", () => {
@@ -304,6 +320,7 @@ describe("ProjectRail's active projects that do not fit", () => {
         projects={many}
         scope={scope}
         names="list"
+        olderAfter="30d"
         onSelect={onSelect}
       />,
     );
@@ -353,6 +370,7 @@ describe("ProjectRail's slide-out list", () => {
           projects={list}
           scope={at}
           names="list"
+          olderAfter="30d"
           onSelect={onSelect}
         />
         <input aria-label="Elsewhere" />

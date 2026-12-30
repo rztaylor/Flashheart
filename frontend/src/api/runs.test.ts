@@ -240,6 +240,7 @@ describe("run validators", () => {
       hiddenColumns: [],
       editor: "formatted",
       projectNames: "list",
+      olderAfter: "30d",
       scopes: {},
       expandedWorkstreams: {},
     };
@@ -253,6 +254,9 @@ describe("run validators", () => {
     expect(isPreferences({ ...preferences, projectNames: "marquee" })).toBe(
       false,
     );
+    // The time until a project is an older one is one of five (FH-234).
+    expect(isPreferences({ ...preferences, olderAfter: "365d" })).toBe(true);
+    expect(isPreferences({ ...preferences, olderAfter: "2d" })).toBe(false);
     // Expanded finished workstreams, per project (FH-68).
     expect(
       isPreferences({

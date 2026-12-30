@@ -309,7 +309,7 @@
   `workstream-editing.spec.mjs` shows a taken title at the field (axe,
   390 px in both themes) and a title written to disk in the POST's
   `page.route` handler refused by the server.
-- The project rail (FH-230, FH-232, D99, D100): the 30-day split, the filter
+- The project rail (FH-230, FH-232, FH-234, D99 to D101): the split by age, the filter
   and the colours in
   `model/projectRail.test.ts`, the wave's shape in `projects/wave.test.ts`,
   the slide-out list, names, keys, reduced motion and the pop-outs in

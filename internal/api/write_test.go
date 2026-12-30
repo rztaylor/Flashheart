@@ -577,6 +577,29 @@ func TestPreferencesRememberHowProjectNamesShow(t *testing.T) {
 	send(t, handler, http.MethodPatch, "/api/preferences", `{"projectNames":"marquee"}`, http.StatusBadRequest, nil)
 }
 
+// How long until a quiet project is an older one is remembered (FH-234); a
+// config without the setting uses 30 days.
+func TestPreferencesRememberWhenProjectsAreOlder(t *testing.T) {
+	t.Parallel()
+
+	handler, root := writableAPI(t)
+	var prefs Preferences
+	getJSON(t, handler, "/api/preferences", http.StatusOK, &prefs)
+	if prefs.OlderAfter != "30d" {
+		t.Fatalf("default older after = %q", prefs.OlderAfter)
+	}
+	send(t, handler, http.MethodPatch, "/api/preferences", `{"olderAfter":"7d"}`, http.StatusNoContent, nil)
+	getJSON(t, handler, "/api/preferences", http.StatusOK, &prefs)
+	if prefs.OlderAfter != "7d" {
+		t.Errorf("saved older after = %q", prefs.OlderAfter)
+	}
+	data, _ := os.ReadFile(filepath.Join(root, ".flashheart", "config.yaml"))
+	if !strings.Contains(string(data), "older_projects_after: 7d") {
+		t.Errorf("config.yaml lacks the time:\n%s", data)
+	}
+	send(t, handler, http.MethodPatch, "/api/preferences", `{"olderAfter":"2d"}`, http.StatusBadRequest, nil)
+}
+
 // The section editor's view, formatted or markdown, is remembered (FH-16);
 // a config without the setting opens it formatted.
 func TestPreferencesRememberTheEditorMode(t *testing.T) {
