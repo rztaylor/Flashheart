@@ -152,7 +152,11 @@ watches the root and keeps an in-memory index; the UI is optional.
 - `PRJ-6` The UI lists projects with counts per column, active runs and a
   **Needs you** count, sorted by most recent activity; **All projects** shows
   every project's tickets and runs together. A project's Needs you count is
-  what the Needs you filter shows for it (`VIEW-2`, FH-186).
+  what the Needs you filter shows for it (`VIEW-2`, FH-186). The rail
+  keeps the projects changed in the last 30 days and the one on screen;
+  the rest are in its **Older projects** pop-out, and recent ones that do
+  not fit the window in another; each shows when a project inside needs the
+  user (FH-230).
 - `PRJ-7` A live project can be merged into another live project with a
   key of its own: its tickets, live and archived, and its workstreams join
   the target keeping their ids, and the target owns the source's keys as
@@ -1009,9 +1013,10 @@ layout and content of every view, in every theme, follow
 Pop in light and Night Service, in black and neutral charcoal, in dark
 (D18), which replaced the Transit Line Map of D14.
 
-- **Shell**: left rail of projects (with Needs you badges counting what the
-  Needs you filter shows, `VIEW-2`) and **All
-  projects**; top bar with view switcher (Overview · Workstreams · Table ·
+- **Shell**: thin left rail of projects, each in its own colour (with Needs
+  you badges counting what the Needs you filter shows, `VIEW-2`), **All
+  projects** and **Older projects**, full names pushing out beside it as the
+  mouse or focus passes; top bar with view switcher (Overview · Workstreams · Table ·
   Board), search, filters, density, virtual-column toggles; quiet backend
   status, a Settings gear (theme, merge or archive a project, About with
   the version and board root) and Quit.

@@ -333,7 +333,7 @@ spacing:
   page-narrow: "16px"
   panel-gutter: "24px"
   band-height: "56px"
-  rail-width: "64px"
+  rail-width: "48px"
   panel-width: "clamp(26rem, 32vw, 35rem)"
 components:
   button-primary:
@@ -455,7 +455,7 @@ Flashheart is a friendly metro system for work. Each workstream is a route with 
 Structure and content are fixed in [the UI layout contract](docs/dev/specs/ui-layout.md); this file records how that structure looks. A theme changes tokens, never layout. Metro Pop replaced the Transit Line Map of D14 (D18, 2026-10-06), chosen from the generated references in `.impeccable/mocks/metro-theme-rollout/`.
 
 **Key Characteristics:**
-- A 56px band (bolt, wordmark, view tabs, Needs you, search, status, Settings, Quit) over a 64px rail of key badges, with every view opening on a page header naming its scope.
+- A 56px band (bolt, wordmark, view tabs, Needs you, search, status, Settings, Quit) over a 48px rail of project marks, with every view opening on a page header naming its scope.
 - Rounded throughout: 8px controls, 10px cards, 14px wells and route cards, full pills and bullets.
 - Route colours mean workstreams; paint means the Colour by value; status pills always carry an icon and a word.
 - Archivo Variable across its width axis: a heavy condensed display cut for titles, a condensed bold for heads, tabular numerals everywhere.
@@ -468,7 +468,7 @@ Two palettes on the same roles (contract §7). Light values first; dark values a
 ### Primary
 - **Band** (`band` #be185d raspberry; `night-band` #070708 black): the top band. The current view tab is an inverted pill: white with raspberry text on the light bar, near-white with black text on the dark bar (`band-tab-active`, `on-band-tab-active`).
 - **Ink** (`ink` #18181b; `night-ink` #f2f2f3): text and icons.
-- **Rail Active** (`rail-active` white; `night-rail-active` #1e1e20): the current project as a raised tile (card surface, hairline border, card shadow). Its key badge, and the page header's, is filled in the accent (`rail-active-mark` raspberry or lime, with `on-rail-active-mark`).
+- **Rail Active** (`rail-active` white; `night-rail-active` #1e1e20): a raised tile on the frame. The page header's key badge is filled in the accent (`rail-active-mark` raspberry or lime, with `on-rail-active-mark`).
 
 ### Secondary
 - **Action** (`action` #be185d raspberry; `night-action` #c6f432 lime): the primary button only (New ticket, Send answer). Hover darkens or lifts it.
@@ -527,7 +527,7 @@ Two palettes on the same roles (contract §7). Light values first; dark values a
 
 ## Layout
 
-See [the contract](docs/dev/specs/ui-layout.md) for structure. Spatially: a fixed grid of the 56px band, an optional alert strip and the work area. From 48rem the work area is the 64px rail of key badges, the main view and, when a ticket is open, the panel at clamp(26rem, 32vw, 35rem). Main opens with the page header (24px gutters, 16px under 48rem), then the toolbar, the workstream strip with the colour key, and the view. Board columns are wells at least 15rem wide, 12px apart, scroll-snapped; cards stack 10px apart. Workstreams stack route cards 16px apart; the Overview stacks section cards 16px apart in one column filling Main; Table sits on one rounded surface with a sticky head. Spacing runs on a 4px unit.
+See [the contract](docs/dev/specs/ui-layout.md) for structure. Spatially: a fixed grid of the 56px band, an optional alert strip and the work area. From 48rem the work area is the 48px rail of project marks, the main view and, when a ticket is open, the panel at clamp(26rem, 32vw, 35rem). Main opens with the page header (24px gutters, 16px under 48rem), then the toolbar, the workstream strip with the colour key, and the view. Board columns are wells at least 15rem wide, 12px apart, scroll-snapped; cards stack 10px apart. Workstreams stack route cards 16px apart; the Overview stacks section cards 16px apart in one column filling Main; Table sits on one rounded surface with a sticky head. Spacing runs on a 4px unit.
 
 ## Elevation & Depth
 
@@ -578,7 +578,9 @@ Above the section cards: five equal chevron cards in one row, Backlog to Done, e
 ### Navigation
 - **Band:** bolt and wordmark; view tabs as 36px rounded tabs with icon and label (current: the inverted band-tab-active pill); right: Needs you plate (a toggle: pressed, an inset on-attention ring and a close mark, filtering the Board to tickets that need you), search, quiet status dot, the Settings gear (a 36px icon button, quiet like the status, the band field behind it while hovered or open) and Quit. Under 640px tabs collapse to icons; the plate keeps its words.
 - **Settings menu:** a 256px popover-surface menu (never wider than the screen less 32px) under the gear, right-aligned to it (FH-223): items of an icon in muted ink and a label at the body size, the well behind the hovered or focused one, hairline rules between Theme, the project actions and About. Theme shows its current value in muted small text and a chevron; its submenu is a 160px popover to the left, top-aligned, or indented below the item under 640px, with a check on the current value. App-wide only; the Board's View options keep the per-view settings.
-- **Rail:** a 64px column of 48px tiles at every width from 48rem (FH-150): All projects (the board icon), a divider, then each project's key badge (32px tall, at least 36px wide, 8px corners, tinted; filled in the accent when current; display cut, a size smaller for keys over three letters). The current tile is raised: rail active surface, hairline border, card shadow. A 16px attention-coloured count on the badge's top-right corner, ringed in the rail colour, is its Needs you count; a 1.5px dashed ink outline 2px out and a hatched top band mark a project with a ticket that needs repair. Name and counts are in the tooltip. No footer: theme and About (board root, version) are in the band's Settings menu.
+- **Rail:** a 48px column at every width from 48rem (FH-150, FH-230): All projects (the board icon), a divider, a 36 by 22px mark for each project changed in the last 30 days (its key in the display cut on the project's own colour, 6px corners, or its image as a 22px square), then, at the foot below at least 30px of space and a divider, Older projects. Active projects that do not fit are behind a row after the last one. Both pop-outs are an 18px icon in muted ink with no background (three dots, a clock turning back). Rows are 32px, shrinking to 24px to fit the window. The current row has a 3px action-coloured bar at the left edge. A 14px attention-coloured count on the mark's top-right corner, ringed in the rail colour, is its Needs you count; a 1.5px dashed ink outline marks a project with a ticket that needs repair. No footer: theme and About (board root, version) are in the band's Settings menu.
+- **Name wave:** full project names on the popover surface, pushed out of the rail in a curve (`--fh-shadow-wave`, a filter that follows it) centred on the pointer or focus and dying away over 4.4 rows. The nearest name is 16px at weight 800 and full scale; the two either side shrink and stay readable. Rows never move; marks grow by at most 12%. With reduced motion, one name on a still popover plate.
+- **Project pop-outs:** a 384px popover beside the rail: a muted line, then 44 by 36px marks with full names below, four to a row.
 - **Page header:** key badge (or board icon) and the scope's name in the display page cut, with one muted summary line. A project's badge is the Project image button (FH-151): hovered or open it takes a 2px ring in muted ink at 40%; its menu is a 256px popover. With an image the badge is a 40px square of the image with no coloured backing, clipped to the badge's 8px corners, and the key sits beside the name in muted small text.
 - **Panel tabs:** heading-small labels over a rule, the current one underlined 3px in select.
 

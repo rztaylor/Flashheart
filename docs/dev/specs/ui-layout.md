@@ -69,33 +69,63 @@ on the gear; a click outside or Tab closes it. A dialog opened from it
 returns focus to the gear. Per-view settings (Show columns, Colour by, Density) stay in the
 Board's View options.
 
-**Rail** (4rem at every width from 48rem, ticket open or not, with no
-toggle; FH-150): a slim column of key badges, *All projects* (the board
-icon), a divider, then one badge per project, most recently active first.
-The current scope's tile is raised and its badge filled. A badge shows only
-what needs the user: its Needs you count on the badge's top-right corner in
-the attention colour while anything in it needs the user (the count the
-Needs you filter shows for the project, FH-186), and the repair
-mark (a dashed ink outline and a hatched top band, as a needs-repair card
-has) while a ticket needs repair. Keys of up to three letters fit at the
-badge's size; longer keys take a smaller cut. A project with an image of
-its own (FH-151) shows it on the badge instead of the key, clipped to the
-badge's shape, with the repair band and Needs you count still on top; the
-image fills a 32px square with no badge background, including when selected,
-so transparent pixels show the tile beneath. The image is decorative (an
-empty alt), since the name carries the key. Its
-tooltip and accessible name start with what the badge shows, so a voice
-user can say it (WCAG 2.5.3, FH-184): the key, then the Needs you count,
-then the project's name (with its folder name when that differs) and its
-other counts: *FH, 2 need you: Flashheart (flashheart), 50
-tickets, 3 in progress, 22 blocked, 1 needs repair*, the blocked, repair
-and Needs you counts only when not zero; All projects names its project
-count and sums them (*All projects (3 projects): 64 tickets, …, 2 need
-you*). Project names,
-route bars and the other counts are not shown as text; the All projects
-Overview's Projects list (§5) shows them side by side. The rail has no
-footer: the theme, and About with the board root and version, are in the
-band's Settings menu.
+**Rail** (3rem at every width from 48rem, ticket open or not, with no
+toggle; FH-150, FH-230): a thin column of marks, *All projects* (the board
+icon), a divider, then one mark per project changed in the last 30 days,
+most recently active first, and **Older projects** at the rail's foot. A mark is 36 by 22px:
+the project's key on the project's own colour (§7), in a smaller cut for
+keys over three letters, or its image (FH-151), a 22px square with no
+background, so transparent pixels show the rail beneath. Rows are 32px tall
+and shrink to no less than 24px, so 26 projects fit an 800px window; those
+that still do not fit go into *more active projects*, below. The current scope has a 3px bar in the action colour at the
+rail's left edge.
+
+A mark shows only what needs the user: its Needs you count on the top-right
+corner in the attention colour while anything in it needs the user (the
+count the Needs you filter shows for the project, FH-186), and a dashed ink
+outline while a ticket needs repair. The image is decorative (an empty alt),
+since the name carries the key. The accessible name starts with what the
+mark shows, so a voice user can say it (WCAG 2.5.3, FH-184): the key, then
+the Needs you count, then the project's name (with its folder name when that
+differs) and its other counts: *FH, 2 need you: Flashheart (flashheart), 50
+tickets, 3 in progress, 22 blocked, 1 needs repair*, the blocked, repair and
+Needs you counts only when not zero; All projects names its project count
+and sums them (*All projects (3 projects): 64 tickets, …, 2 need you*).
+
+**The name wave** (FH-230): as the mouse passes the rail, or the keyboard's
+focus moves in it, full project names push out of the rail on a curved
+popover surface. The nearest row's name is the largest and heaviest and the
+two on either side stay readable. The rows do not move. It shows names
+only, with the key in muted small text for a project whose image covers it,
+and never Needs you wording: the count on the mark says that. The wave can
+be pointed at, and a click on it chooses the nearest row; leaving it or
+Escape puts it away, and touch does not open it. With reduced motion the
+nearest name alone shows on a still plate. It is drawn for the eye (hidden
+from assistive technology), as each button carries its name; there is no
+tooltip under it. The arrow keys, Home and End move between the rows.
+
+**The pop-outs** (FH-230). Two rows of the rail hold projects rather than
+being one. Each is a plain icon in muted ink with no background, so it never
+looks like a project, and is a disclosure like the toolbar's menus, opening
+beside the rail and inside the window: a line saying why the projects are
+there, then each one's mark with its full name below, four to a row.
+Choosing one opens it and closes the pop-out. The button carries the Needs
+you count and the repair mark, and says them in its name, when a project
+inside has them, so nothing that needs the user is hidden.
+
+- **More active projects** (three dots; *5 more active projects*), straight
+  after the last project, only while the active projects do not fit. It holds
+  the least recently active, two or more since it takes a row itself. The
+  project on screen takes the last row if it would not fit. In a window too
+  short for a few rows the list scrolls.
+- **Older projects** (a clock turning back; *Older projects (6)*), always at
+  the rail's foot below a divider, with at least 30px of space above it;
+  absent when there are none. It holds the projects with no change for 30
+  days, except the one on screen, which is on the rail however old.
+
+The other counts are not shown as text; the All projects Overview's Projects
+list (§5) shows them side by side. The rail has no footer: the theme, and
+About with the board root and version, are in the band's Settings menu.
 Below 48rem the rail hides and a control row with Project and Column
 pickers takes its place.
 
@@ -870,10 +900,11 @@ for another role's job, and none is ever the only carrier of meaning.
 
 | Role | Carries | Where | Always paired with |
 | --- | --- | --- | --- |
-| Frame | Brand surface and the current scope | Band and its current view tab (raspberry light, black dark), rail and its current tile | The tab's or project's name |
+| Frame | Brand surface and the current scope | Band and its current view tab (raspberry light, black dark), rail | The tab's or project's name |
 | Action | The primary action | Primary button | Its label |
 | Attention | A run or question that needs the user | Needs you plate (band, card, panel, question card), a rail badge's Needs you count, the Overview's Needs your decision mark and a project's Needs you count in its Projects list | Disc mark and words (on a rail badge or in the Projects list, the count, with the words in its name and its column's word) |
 | Line | A workstream | Bullet, card stripe, track, station, route card wash | Bullet initials and name (a card's stripe: the name in the card's name and on a Detailed card) |
+| Project | Which project a rail mark is (FH-230): 12 hues, each solid and soft, 24 in all, given by name so activity never changes them | A project's mark on the rail and in Older projects, never a card, line or pill | The key on the mark, and the name in the wave and the button's name |
 | Paint | The Colour by value | Whole-card tint, colour chip bullet, the type icon's colour | The value's word (chip, tooltip, card name) |
 | State | Ticket workflow state | Status pills: Backlog and Up next neutral, In progress amber, Ready to review blue, Done green, Rejected neutral with a cross (also on its card in Done); the Overview's pipeline stages; the icon in state ink before a column's word over the Projects list | Icon and column word |
 | Blocked | A real blocker | Blocker pill, the no-entry sign wherever blocked is marked | No-entry sign and the reason or the word *Blocked* |

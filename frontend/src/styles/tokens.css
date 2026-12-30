@@ -6,7 +6,8 @@
  *
  * Roles (ui-layout.md §7), each used for its own job only:
  * frame (band, rail), action (primary button, current view), attention
- * (Needs you), line (workstreams: --fh-line-*), paint (the "Colour by"
+ * (Needs you), line (workstreams: --fh-line-*), project (a rail mark:
+ * --fh-project-*), paint (the "Colour by"
  * value: --fh-paint-*), state (status pills: --fh-state-*), blocked, danger
  * (application errors), focus and selection. None is ever the only carrier
  * of meaning. Dark neutrals carry no hue: no navy. tokens.test.ts checks
@@ -99,6 +100,9 @@
      chevrons). */
   --fh-shadow-chevron: drop-shadow(0 1px 1px rgb(16 24 40 / 0.1))
     drop-shadow(0 6px 10px rgb(16 24 40 / 0.08));
+  /* The rail's name wave, a filter that follows its curve. */
+  --fh-shadow-wave: drop-shadow(0 0 0.5px rgb(16 24 40 / 0.5))
+    drop-shadow(5px 4px 10px rgb(16 24 40 / 0.2));
   --fh-shadow-card-hover:
     0 2px 4px rgb(16 24 40 / 0.06), 0 10px 20px -6px rgb(16 24 40 / 0.18);
   --fh-shadow-panel:
@@ -127,6 +131,58 @@
   --fh-line-ink-6: #111111;
   --fh-line-ink-7: #ffffff;
   --fh-line-ink-8: #ffffff;
+
+  /* Projects: a rail mark's own colour (FH-230), for telling projects apart
+     and nothing else. 12 hues, each solid and soft; neighbouring indices
+     are far apart in hue and alternate. */
+  --fh-project-0: #9d3533;
+  --fh-project-1: #a9ebd3;
+  --fh-project-2: #7f3e8e;
+  --fh-project-3: #d9e1a8;
+  --fh-project-4: #2a5aab;
+  --fh-project-5: #fecfb6;
+  --fh-project-6: #076b6f;
+  --fh-project-7: #fec9e1;
+  --fh-project-8: #157123;
+  --fh-project-9: #d9d5ff;
+  --fh-project-10: #7a5604;
+  --fh-project-11: #b3e2ff;
+  --fh-project-12: #ffcdc8;
+  --fh-project-13: #046e55;
+  --fh-project-14: #f1cbfa;
+  --fh-project-15: #5c6402;
+  --fh-project-16: #c7dcff;
+  --fh-project-17: #934302;
+  --fh-project-18: #9eeaee;
+  --fh-project-19: #943569;
+  --fh-project-20: #bde9bd;
+  --fh-project-21: #5f4ba6;
+  --fh-project-22: #f5d6a3;
+  --fh-project-23: #06658e;
+  --fh-project-ink-0: #ffffff;
+  --fh-project-ink-1: #024333;
+  --fh-project-ink-2: #ffffff;
+  --fh-project-ink-3: #373c01;
+  --fh-project-ink-4: #ffffff;
+  --fh-project-ink-5: #5b2700;
+  --fh-project-ink-6: #ffffff;
+  --fh-project-ink-7: #5c1d3f;
+  --fh-project-ink-8: #ffffff;
+  --fh-project-ink-9: #392c67;
+  --fh-project-ink-10: #ffffff;
+  --fh-project-ink-11: #003d58;
+  --fh-project-ink-12: #621d1c;
+  --fh-project-ink-13: #ffffff;
+  --fh-project-ink-14: #4e2357;
+  --fh-project-ink-15: #ffffff;
+  --fh-project-ink-16: #16366b;
+  --fh-project-ink-17: #ffffff;
+  --fh-project-ink-18: #044043;
+  --fh-project-ink-19: #ffffff;
+  --fh-project-ink-20: #084511;
+  --fh-project-ink-21: #ffffff;
+  --fh-project-ink-22: #4b3301;
+  --fh-project-ink-23: #ffffff;
 
   /* Paint: the "Colour by" value. The tint washes the whole card (FH-147),
      so paint stays softer than the saturated line colours; the strong
@@ -257,6 +313,8 @@
   --fh-shadow-card:
     0 0 0 1px rgb(255 255 255 / 0.05), 0 2px 8px -2px rgb(0 0 0 / 0.6);
   --fh-shadow-chevron: drop-shadow(0 4px 10px rgb(0 0 0 / 0.7));
+  --fh-shadow-wave: drop-shadow(0 0 0.5px rgb(255 255 255 / 0.6))
+    drop-shadow(5px 4px 12px rgb(0 0 0 / 0.8));
   --fh-shadow-card-hover:
     0 0 0 1px rgb(255 255 255 / 0.09), 0 12px 26px -8px rgb(0 0 0 / 0.85);
   --fh-shadow-panel: -1px 0 0 rgb(255 255 255 / 0.06);
@@ -281,6 +339,55 @@
   --fh-line-ink-6: #111111;
   --fh-line-ink-7: #111111;
   --fh-line-ink-8: #111111;
+
+  --fh-project-0: #fe9b93;
+  --fh-project-1: #014635;
+  --fh-project-2: #df9eee;
+  --fh-project-3: #3a3f06;
+  --fh-project-4: #93bcff;
+  --fh-project-5: #592d12;
+  --fh-project-6: #20d3db;
+  --fh-project-7: #572940;
+  --fh-project-8: #83d186;
+  --fh-project-9: #3a335f;
+  --fh-project-10: #e6b14e;
+  --fh-project-11: #02405b;
+  --fh-project-12: #5c2926;
+  --fh-project-13: #50d5ae;
+  --fh-project-14: #4c2c53;
+  --fh-project-15: #b8c45c;
+  --fh-project-16: #223a61;
+  --fh-project-17: #fda16b;
+  --fh-project-18: #014447;
+  --fh-project-19: #f997c6;
+  --fh-project-20: #1e4420;
+  --fh-project-21: #b9aeff;
+  --fh-project-22: #4e3602;
+  --fh-project-23: #60c7fe;
+  --fh-project-ink-0: #111111;
+  --fh-project-ink-1: #bef2de;
+  --fh-project-ink-2: #111111;
+  --fh-project-ink-3: #e3eabd;
+  --fh-project-ink-4: #111111;
+  --fh-project-ink-5: #feddcb;
+  --fh-project-ink-6: #111111;
+  --fh-project-ink-7: #ffd8e9;
+  --fh-project-ink-8: #111111;
+  --fh-project-ink-9: #e4e1fe;
+  --fh-project-ink-10: #111111;
+  --fh-project-ink-11: #c9eafe;
+  --fh-project-ink-12: #fedbd7;
+  --fh-project-ink-13: #111111;
+  --fh-project-ink-14: #f7d8fe;
+  --fh-project-ink-15: #111111;
+  --fh-project-ink-16: #d6e6ff;
+  --fh-project-ink-17: #111111;
+  --fh-project-ink-18: #b6f1f4;
+  --fh-project-ink-19: #111111;
+  --fh-project-ink-20: #cdf0cd;
+  --fh-project-ink-21: #111111;
+  --fh-project-ink-22: #fae1b8;
+  --fh-project-ink-23: #111111;
 
   --fh-paint-type-feature: #b9a3ff;
   --fh-paint-type-feature-tint: #262033;

@@ -176,11 +176,11 @@ test("fits a phone and the panel, and is accessible in both themes", async () =>
     }
   }
   // Either side of the table's breakpoint (50rem of the card's width: a
-  // 920px window is just over it) the rows fit, stacked or as a table with
+  // 904px window is just over it) the rows fit, stacked or as a table with
   // the live column.
   for (const [width, table] of [
-    [900, false],
-    [920, true],
+    [884, false],
+    [904, true],
     [960, true],
   ]) {
     await open(page, "#/all/overview", { width, height: 900, theme: "light" });
