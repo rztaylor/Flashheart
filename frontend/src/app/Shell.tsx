@@ -312,6 +312,10 @@ export function Shell({
                 onTheme={(theme) =>
                   updatePreferences((current) => ({ ...current, theme }))
                 }
+                projectNames={preferences.projectNames}
+                onProjectNames={(projectNames) =>
+                  updatePreferences((current) => ({ ...current, projectNames }))
+                }
                 hasProjects={summaries.length > 0}
                 onMerge={() =>
                   setProjectAction({ action: "merge", project: viewed })
@@ -429,6 +433,7 @@ export function Shell({
                     projects.status === "ready" ? projects.data.runs : undefined
                   }
                   scope={route.scope}
+                  names={preferences.projectNames}
                   onSelect={selectScope}
                 />
               </div>

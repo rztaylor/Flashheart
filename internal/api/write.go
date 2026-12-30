@@ -822,8 +822,10 @@ type Preferences struct {
 	// HiddenColumns lists the real columns hidden from the Board (FH-41).
 	HiddenColumns []string `json:"hiddenColumns"`
 	// Editor is how the section editor opens: formatted or markdown (FH-16).
-	Editor string               `json:"editor"`
-	Scopes map[string]ScopeJSON `json:"scopes"`
+	Editor string `json:"editor"`
+	// ProjectNames is how the rail shows names: list or wave (FH-232).
+	ProjectNames string               `json:"projectNames"`
+	Scopes       map[string]ScopeJSON `json:"scopes"`
 	// ExpandedWorkstreams lists per project the finished workstreams shown
 	// expanded (FH-68).
 	ExpandedWorkstreams map[string][]string `json:"expandedWorkstreams"`
@@ -895,7 +897,7 @@ func (b boardAPI) preferences(w http.ResponseWriter, _ *http.Request) {
 	if expanded == nil {
 		expanded = map[string][]string{}
 	}
-	writeJSON(w, http.StatusOK, Preferences{Theme: ui.Theme, Density: ui.Density, ColourBy: ui.ColourBy, HiddenColumns: nonNil(ui.HiddenColumns), Editor: ui.Editor, Scopes: scopesJSON(ui.Scopes), ExpandedWorkstreams: expanded})
+	writeJSON(w, http.StatusOK, Preferences{Theme: ui.Theme, Density: ui.Density, ColourBy: ui.ColourBy, HiddenColumns: nonNil(ui.HiddenColumns), Editor: ui.Editor, ProjectNames: ui.ProjectNames, Scopes: scopesJSON(ui.Scopes), ExpandedWorkstreams: expanded})
 }
 
 // PreferencesPatch is PATCH /api/preferences: the preferences a page
@@ -910,13 +912,14 @@ type PreferencesPatch struct {
 	ColourBy            *string               `json:"colourBy"`
 	HiddenColumns       *[]string             `json:"hiddenColumns"`
 	Editor              *string               `json:"editor"`
+	ProjectNames        *string               `json:"projectNames"`
 	Scopes              map[string]*ScopeJSON `json:"scopes"`
 	ExpandedWorkstreams map[string]*[]string  `json:"expandedWorkstreams"`
 }
 
 // apply is ui with the patch's changes.
 func (p PreferencesPatch) apply(ui config.UI) config.UI {
-	for field, value := range map[*string]*string{&ui.Theme: p.Theme, &ui.Density: p.Density, &ui.ColourBy: p.ColourBy, &ui.Editor: p.Editor} {
+	for field, value := range map[*string]*string{&ui.Theme: p.Theme, &ui.Density: p.Density, &ui.ColourBy: p.ColourBy, &ui.Editor: p.Editor, &ui.ProjectNames: p.ProjectNames} {
 		if value != nil {
 			*field = *value
 		}

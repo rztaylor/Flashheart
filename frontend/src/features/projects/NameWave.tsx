@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { RowName } from "./RailRow";
 import {
   crestWidth,
   nameOpacity,
@@ -241,7 +242,7 @@ export function NameWave({ rail, rows, paused, onPick }: NameWaveProps) {
         style={{ top: near.y }}
         className="absolute left-full ml-1 -translate-y-1/2 cursor-pointer rounded-control bg-popover px-2.5 py-1 text-base font-bold whitespace-nowrap text-ink shadow-popover"
       >
-        <RowName row={nearest} />
+        <RowName {...nearest} />
       </span>
     );
   return (
@@ -268,22 +269,9 @@ export function NameWave({ rail, rows, paused, onPick }: NameWaveProps) {
           style={{ opacity: 0 }}
           className="absolute top-0 left-0 origin-left text-md leading-5 font-semibold whitespace-nowrap text-ink data-near:font-extrabold"
         >
-          <RowName row={row} />
+          <RowName {...row} />
         </span>
       ))}
     </div>
-  );
-}
-
-function RowName({ row }: { row: WaveRow }) {
-  return (
-    <span className="flex max-w-72 items-center gap-1.5">
-      <span className="truncate">{row.name}</span>
-      {row.code ? (
-        <span className="text-2xs font-semibold text-ink-muted">
-          {row.code}
-        </span>
-      ) : null}
-    </span>
   );
 }

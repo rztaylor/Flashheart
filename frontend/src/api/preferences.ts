@@ -17,6 +17,9 @@ export type HideableColumn = "backlog";
 // EditorMode is how a section opens for editing (FH-16): formatted, a live
 // preview of the markdown, or the markdown as written.
 export type EditorMode = "formatted" | "markdown";
+// ProjectNames is how the rail shows full names (FH-232): list, the rail
+// sliding out with all of them, or wave, those around the mouse.
+export type ProjectNames = "list" | "wave";
 export type SavedState =
   "" | "all" | "blocked" | "unblocked" | "repair" | "working" | "rejected";
 // ScopePreferences is the remembered view and filters of one project, or of
@@ -37,6 +40,7 @@ export interface Preferences {
   // hiddenColumns lists the real columns hidden from the board (FH-41).
   hiddenColumns: HideableColumn[];
   editor: EditorMode;
+  projectNames: ProjectNames;
   scopes: Record<string, ScopePreferences>;
   // expandedWorkstreams lists per project name the finished workstreams
   // shown expanded on the Workstreams view (FH-68).
@@ -49,6 +53,7 @@ export const defaultPreferences: Preferences = {
   colourBy: "type",
   hiddenColumns: [],
   editor: "formatted",
+  projectNames: "list",
   scopes: {},
   expandedWorkstreams: {},
 };
@@ -77,6 +82,7 @@ export const SAVED_VIEWS: readonly SavedView[] = [
 ];
 export const HIDEABLE_COLUMNS: readonly HideableColumn[] = ["backlog"];
 export const EDITOR_MODES: readonly EditorMode[] = ["formatted", "markdown"];
+export const PROJECT_NAMES: readonly ProjectNames[] = ["list", "wave"];
 export const SAVED_STATES: readonly SavedState[] = [
   "",
   "all",
@@ -93,6 +99,7 @@ const isColourBy = oneOf(COLOUR_BYS);
 const isView = oneOf(SAVED_VIEWS);
 const isHideableColumn = oneOf(HIDEABLE_COLUMNS);
 const isEditorMode = oneOf(EDITOR_MODES);
+const isProjectNames = oneOf(PROJECT_NAMES);
 const isState = oneOf(SAVED_STATES);
 
 const isStrings = (value: unknown): value is string[] =>
@@ -125,6 +132,7 @@ export function isPreferences(value: unknown): value is Preferences {
     Array.isArray(value.hiddenColumns) &&
     value.hiddenColumns.every(isHideableColumn) &&
     isEditorMode(value.editor) &&
+    isProjectNames(value.projectNames) &&
     isRecord(value.scopes) &&
     Object.values(value.scopes).every(isScope) &&
     isRecord(value.expandedWorkstreams) &&

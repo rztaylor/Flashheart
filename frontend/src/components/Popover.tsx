@@ -123,8 +123,8 @@ export function Popover({
         onClick={() => setOpen(!open)}
         className={
           beside
-            ? `grid size-full place-items-center focus-visible:-outline-offset-2 ${
-                open ? "bg-on-rail/8" : ""
+            ? `block size-full focus-visible:-outline-offset-2 ${
+                open ? "bg-on-rail/8" : "hover:bg-on-rail/5"
               }`
             : variant === "badge"
               ? `flex shrink-0 rounded-control transition-shadow hover:ring-2 hover:ring-ink-muted/40 ${

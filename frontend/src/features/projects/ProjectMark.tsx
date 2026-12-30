@@ -1,6 +1,6 @@
 const sizes = {
   // A long key takes a smaller cut so that five letters fit.
-  sm: { box: "h-5.5", wide: "w-9", square: "w-5.5", text: "text-xs" },
+  sm: { box: "h-6.5", wide: "w-9", square: "w-6.5", text: "text-xs" },
   lg: { box: "h-9", wide: "w-11", square: "w-9", text: "text-md" },
 };
 

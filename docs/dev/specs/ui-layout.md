@@ -53,6 +53,8 @@ edge and never wider than the screen:
   and Dark (`CFG-2`) with the current one checked, beside the item, or
   below it on a phone. A choice applies at once and is saved with the
   other preferences, and the menu stays open to show it.
+- **Project names** (FH-232), in the same way, chooses how the rail shows
+  them: List or Wave.
 - **Merge project into…** and **Archive project…** open that action's
   dialog for the project on screen: the scope's, or the one whose ticket or
   workstream page is open. On All projects a dialog first asks which
@@ -72,13 +74,14 @@ Board's View options.
 **Rail** (3rem at every width from 48rem, ticket open or not, with no
 toggle; FH-150, FH-230): a thin column of marks, *All projects* (the board
 icon), a divider, then one mark per project changed in the last 30 days,
-most recently active first, and **Older projects** at the rail's foot. A mark is 36 by 22px:
-the project's key on the project's own colour (§7), in a smaller cut for
-keys over three letters, or its image (FH-151), a 22px square with no
-background, so transparent pixels show the rail beneath. Rows are 32px tall
-and shrink to no less than 24px, so 26 projects fit an 800px window; those
-that still do not fit go into *more active projects*, below. The current scope has a 3px bar in the action colour at the
-rail's left edge.
+most recently active first, and **Older projects** at the rail's foot. A
+mark is 36 by 26px: the project's key on the project's own colour (§7), in a
+smaller cut for keys over three letters, or its image (FH-151), a 26px
+square with no background, so transparent pixels show the rail beneath.
+Rows are 36px tall and shrink to no less than 28px, so 22 projects fit an
+800px window; those that still do not fit go into *more active projects*,
+below. The current scope has a 3px bar in the action colour at the rail's
+left edge.
 
 A mark shows only what needs the user: its Needs you count on the top-right
 corner in the attention colour while anything in it needs the user (the
@@ -92,17 +95,31 @@ tickets, 3 in progress, 22 blocked, 1 needs repair*, the blocked, repair and
 Needs you counts only when not zero; All projects names its project count
 and sums them (*All projects (3 projects): 64 tickets, …, 2 need you*).
 
-**The name wave** (FH-230): as the mouse passes the rail, or the keyboard's
-focus moves in it, full project names push out of the rail on a curved
-popover surface. The nearest row's name is the largest and heaviest and the
-two on either side stay readable. The rows do not move. It shows names
+**Project names** (FH-232) come out of the rail as the mouse rests on it or
+the keyboard's focus moves in it, in one of two ways chosen in the Settings
+menu. Both are drawn for the eye (hidden from assistive technology), as each
+button carries its name; there is no tooltip under them. They show names
 only, with the key in muted small text for a project whose image covers it,
-and never Needs you wording: the count on the mark says that. The wave can
-be pointed at, and a click on it chooses the nearest row; leaving it or
-Escape puts it away, and touch does not open it. With reduced motion the
-nearest name alone shows on a still plate. It is drawn for the eye (hidden
-from assistive technology), as each button carries its name; there is no
-tooltip under it. The arrow keys, Home and End move between the rows.
+and never Needs you wording: the count on the mark says that. The marks do
+not move, the view does not shift, touch does not open them, Escape puts
+them away, and the arrow keys, Home and End move between the rows.
+
+- **List** (the default): the rail itself slides out to 17rem over the view,
+  every row with its name beside its mark and as wide as the list to click.
+  It opens after the mouse has rested 90ms and closes 200ms after it leaves,
+  or at once when a project is chosen. A **Filter** field sits on the All
+  projects row. A letter or digit typed while the list is out goes to it
+  when the keyboard is on the rail or nowhere, never from another field.
+  It finds names, folder names and keys in every project, those in the
+  pop-outs too, with the ones that start with the text first; Enter opens
+  the first, and *No project matches* says when there is none. The list
+  stays out while the filter has the keyboard or a pop-out is open, which
+  opens beside it. With reduced motion it appears without sliding.
+- **Wave** (FH-230): names push out of the rail on a curved popover surface.
+  The nearest row's name is the largest and heaviest and the two on either
+  side stay readable. The wave can be pointed at, and a click on it chooses
+  the nearest row. With reduced motion the nearest name alone shows on a
+  still plate.
 
 **The pop-outs** (FH-230). Two rows of the rail hold projects rather than
 being one. Each is a plain icon in muted ink with no background, so it never
@@ -904,7 +921,7 @@ for another role's job, and none is ever the only carrier of meaning.
 | Action | The primary action | Primary button | Its label |
 | Attention | A run or question that needs the user | Needs you plate (band, card, panel, question card), a rail badge's Needs you count, the Overview's Needs your decision mark and a project's Needs you count in its Projects list | Disc mark and words (on a rail badge or in the Projects list, the count, with the words in its name and its column's word) |
 | Line | A workstream | Bullet, card stripe, track, station, route card wash | Bullet initials and name (a card's stripe: the name in the card's name and on a Detailed card) |
-| Project | Which project a rail mark is (FH-230): 12 hues, each solid and soft, 24 in all, given by name so activity never changes them | A project's mark on the rail and in Older projects, never a card, line or pill | The key on the mark, and the name in the wave and the button's name |
+| Project | Which project a rail mark is (FH-230): 12 hues, each solid and soft, 24 in all, given by name so activity never changes them | A project's mark on the rail and in Older projects, never a card, line or pill | The key on the mark, and the name beside it and the button's name |
 | Paint | The Colour by value | Whole-card tint, colour chip bullet, the type icon's colour | The value's word (chip, tooltip, card name) |
 | State | Ticket workflow state | Status pills: Backlog and Up next neutral, In progress amber, Ready to review blue, Done green, Rejected neutral with a cross (also on its card in Done); the Overview's pipeline stages; the icon in state ink before a column's word over the Projects list | Icon and column word |
 | Blocked | A real blocker | Blocker pill, the no-entry sign wherever blocked is marked | No-entry sign and the reason or the word *Blocked* |

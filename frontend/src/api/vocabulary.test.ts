@@ -10,6 +10,7 @@ import {
   DENSITIES,
   EDITOR_MODES,
   HIDEABLE_COLUMNS,
+  PROJECT_NAMES,
   SAVED_STATES,
   SAVED_VIEWS,
   THEMES,
@@ -45,6 +46,7 @@ describe("vocabularies", () => {
     expect(DENSITIES).toEqual(preferences.density);
     expect(COLOUR_BYS).toEqual(preferences.colourBy);
     expect(EDITOR_MODES).toEqual(preferences.editor);
+    expect(PROJECT_NAMES).toEqual(preferences.projectNames);
     expect(HIDEABLE_COLUMNS).toEqual(preferences.hiddenColumns);
     expect(SAVED_VIEWS).toEqual(preferences.view);
     expect(SAVED_STATES).toEqual(preferences.state);

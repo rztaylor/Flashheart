@@ -554,6 +554,29 @@ func TestPreferencesRememberExpandedWorkstreams(t *testing.T) {
 	send(t, handler, http.MethodPatch, "/api/preferences", prefs, http.StatusBadRequest, nil)
 }
 
+// How the rail shows project names is remembered (FH-232); a config without
+// the setting uses the slide-out list.
+func TestPreferencesRememberHowProjectNamesShow(t *testing.T) {
+	t.Parallel()
+
+	handler, root := writableAPI(t)
+	var prefs Preferences
+	getJSON(t, handler, "/api/preferences", http.StatusOK, &prefs)
+	if prefs.ProjectNames != "list" {
+		t.Fatalf("default project names = %q", prefs.ProjectNames)
+	}
+	send(t, handler, http.MethodPatch, "/api/preferences", `{"projectNames":"wave"}`, http.StatusNoContent, nil)
+	getJSON(t, handler, "/api/preferences", http.StatusOK, &prefs)
+	if prefs.ProjectNames != "wave" {
+		t.Errorf("saved project names = %q", prefs.ProjectNames)
+	}
+	data, _ := os.ReadFile(filepath.Join(root, ".flashheart", "config.yaml"))
+	if !strings.Contains(string(data), "project_names: wave") {
+		t.Errorf("config.yaml lacks the project names:\n%s", data)
+	}
+	send(t, handler, http.MethodPatch, "/api/preferences", `{"projectNames":"marquee"}`, http.StatusBadRequest, nil)
+}
+
 // The section editor's view, formatted or markdown, is remembered (FH-16);
 // a config without the setting opens it formatted.
 func TestPreferencesRememberTheEditorMode(t *testing.T) {

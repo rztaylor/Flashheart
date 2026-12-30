@@ -239,6 +239,7 @@ describe("run validators", () => {
       colourBy: "type",
       hiddenColumns: [],
       editor: "formatted",
+      projectNames: "list",
       scopes: {},
       expandedWorkstreams: {},
     };
@@ -247,6 +248,11 @@ describe("run validators", () => {
     expect(isPreferences({ ...preferences, editor: "markdown" })).toBe(true);
     expect(isPreferences({ ...preferences, editor: "rich" })).toBe(false);
     expect(isPreferences({ ...preferences, editor: undefined })).toBe(false);
+    // Project names show in a slide-out list or a wave (FH-232).
+    expect(isPreferences({ ...preferences, projectNames: "wave" })).toBe(true);
+    expect(isPreferences({ ...preferences, projectNames: "marquee" })).toBe(
+      false,
+    );
     // Expanded finished workstreams, per project (FH-68).
     expect(
       isPreferences({

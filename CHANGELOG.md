@@ -8,16 +8,16 @@ All notable changes to this project are documented here. The project follows
 
 ### Added
 
-- **A thinner sidebar for many projects** (FH-230, D99). It is 48px wide
-  instead of 64px and shows 26 projects in an 800px window instead of 13.
-  Each project without an image has its own colour. Full project names push
-  out in a wave as you move the mouse over the sidebar or use the arrow
-  keys; with reduced motion, one name shows at a time. Projects with no
-  changes for 30 days move to an Older projects pop-out at the foot, which
-  shows when something inside needs you; active projects that do not fit the
-  window go into a second one. This replaces the browser tooltip,
-  whose ticket counts are in the All projects Overview.
-
+- **A thinner sidebar for many projects** (FH-230, FH-232, D99, D100). It
+  is 48px wide instead of 64px and shows 22 projects in an 800px window
+  instead of 13. Each project without an image has its own colour. Pointing
+  at the sidebar, or moving to it with the keyboard, slides it out as a list
+  with every project's full name; typing filters it. A wave of the names
+  around the mouse can be chosen instead: *Project names* in the Settings
+  menu. Projects with no changes for 30 days move to an Older projects
+  pop-out at the foot, which shows when something inside needs you; active
+  projects that do not fit the window go into a second one. This replaces
+  the browser tooltip, whose ticket counts are in the All projects Overview.
 - The flashheart skill is a short guide with detailed pages (FH-189,
   D98). The guide says what Flashheart is for, the rules, the session
   loop and which page to read before each kind of task; pages on writing

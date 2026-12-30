@@ -916,7 +916,7 @@ Tool contracts: `docs/dev/specs/agent-protocol.md` §7.
 - `CFG-1` Settings live in `<root>/.flashheart/config.yaml` (global) and
   `project.yaml` (per project): quiet threshold, event retention, done-column
   limit, `auto_create_projects`, `enforce_handoff`, attachment limits.
-- `CFG-2` UI preferences (theme, density, colour by, hidden columns, each
+- `CFG-2` UI preferences (theme, how project names show, density, colour by, hidden columns, each
   project's view and filters, the finished workstreams expanded, and the
   section editor's Formatted or Markdown view, `EDIT-12`) are
   saved through the backend in the global config, never in browser storage.
@@ -1015,10 +1015,10 @@ Pop in light and Night Service, in black and neutral charcoal, in dark
 
 - **Shell**: thin left rail of projects, each in its own colour (with Needs
   you badges counting what the Needs you filter shows, `VIEW-2`), **All
-  projects** and **Older projects**, full names pushing out beside it as the
-  mouse or focus passes; top bar with view switcher (Overview · Workstreams · Table ·
+  projects** and **Older projects**, full names sliding out with it, or
+  in a wave, as the mouse or focus reaches it; top bar with view switcher (Overview · Workstreams · Table ·
   Board), search, filters, density, virtual-column toggles; quiet backend
-  status, a Settings gear (theme, merge or archive a project, About with
+  status, a Settings gear (theme, project names, merge or archive a project, About with
   the version and board root) and Quit.
 - **Board**: columns, cards, live badges; card panel slides over from the
   right and keeps the board visible.
