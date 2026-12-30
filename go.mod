@@ -1,12 +1,12 @@
 module github.com/rztaylor/flashheart
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/google/jsonschema-go v0.4.4
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/rztaylor/singleserve v0.2.2
+	github.com/rztaylor/singleserve v0.2.3
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/image v0.49.0
 )

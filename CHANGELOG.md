@@ -92,11 +92,17 @@ All notable changes to this project are documented here. The project follows
   the version, build, agent protocol and board root. Merge and archive act
   on the project you are viewing, or ask which on All projects. *Archive
   project…* is no longer in a project's Archive view (FH-223).
-- **Building Flashheart now needs Go 1.27.4 or later.** The release
+- **Building Flashheart now needs Go 1.27.5 or later.** The release
   binaries are built with it too.
 
 ### Fixed
 
+- **The board opens in Safari.** It used to say "Authentication required",
+  because Safari drops the cookie that signs the browser in to a local
+  address. Singleserve 0.2.3 gives such browsers a fallback cookie; other
+  browsers keep the stricter one (FH-231).
+- **Quitting no longer sometimes takes five seconds.** The board waited for
+  connections the browser had opened but never used (FH-231).
 - **Agents in a merged project's repository record work in the project
   it joined.** After a merge, the next session in the merged project's
   repository used to start a new, empty project with the old name; its

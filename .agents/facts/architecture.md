@@ -234,7 +234,7 @@ Singleserve.
   `testdata/api/` (golden API responses) and `testdata/vocabulary.json`
   (the server's vocabularies), the last two written by `internal/api`'s
   tests and read by the frontend's.
-- External integrations: `github.com/rztaylor/singleserve` v0.2.x (v0.2.2);
+- External integrations: `github.com/rztaylor/singleserve` v0.2.x (v0.2.3);
   `github.com/modelcontextprotocol/go-sdk` v1.7+ and its
   `github.com/google/jsonschema-go`, which `mcpserver` uses directly to
   build each tool's input schema with the schemas of its own input types

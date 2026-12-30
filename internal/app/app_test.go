@@ -224,6 +224,36 @@ func TestReadsDoNotBlockShutdown(t *testing.T) {
 	}
 }
 
+// Browsers open spare connections they may never use. Quitting must not wait
+// for one (FH-231).
+func TestQuitDoesNotWaitForAnUnusedConnection(t *testing.T) {
+	t.Parallel()
+
+	_, launch := startRuntime(t, Options{Root: sampleRoot(t)}, nil)
+	connection, err := net.Dial("tcp", launch.Address())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	// A request answered after the connection opened shows that the server
+	// has accepted it.
+	response, err := launch.Client().Get(launch.BaseURL() + "api/info")
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+
+	started := time.Now()
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	if err := launch.Shutdown(ctx); err != nil {
+		t.Errorf("Shutdown() = %v", err)
+	}
+	if took := time.Since(started); took > 3*time.Second {
+		t.Errorf("stopping took %s with an unused connection open", took.Round(time.Millisecond))
+	}
+}
+
 func TestRunReportsManualURLWhenTheBrowserCannotOpen(t *testing.T) {
 	t.Parallel()
 
