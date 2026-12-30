@@ -742,6 +742,7 @@ ui:
   hidden_columns: []      # real columns left off the Board: backlog (FH-41); absent shows all
   editor: formatted       # formatted | markdown: how a section opens for editing (FH-16)
   project_names: list     # list | wave: how the rail shows full project names (FH-232)
+  older_projects_after: 30d   # 7d | 14d | 30d | 90d | 365d: no changes for this long makes a project an older one (FH-234)
   scopes:                 # remembered view and filters, per project or "all"
     flashheart: {view: board, type: {include: [bug, spike]}, workstream: {exclude: [board-ui]}, state: blocked}   # view: board, agents, workstreams or table
   expanded_workstreams:   # finished workstreams shown expanded, per project (FH-68); absent: all collapsed

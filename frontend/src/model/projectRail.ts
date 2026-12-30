@@ -1,23 +1,33 @@
+import type { OlderAfter } from "../api/preferences";
+
 // The project rail's rules (FH-230): which projects it keeps and which
 // wait in its pop-out, and the colour that tells each project's mark apart.
 
-// RECENT_DAYS is how long a project stays on the rail after its last change.
-export const RECENT_DAYS = 30;
+// olderAfterNames are the times a project can go without changes before it
+// is an older one (FH-234), as the Settings menu and the pop-out say them.
+export const olderAfterNames: Record<OlderAfter, string> = {
+  "7d": "7 days",
+  "14d": "14 days",
+  "30d": "1 month",
+  "90d": "3 months",
+  "365d": "1 year",
+};
 
 interface Dated {
   name: string;
   lastModified: string;
 }
 
-// splitProjects keeps the projects changed in the last 30 days, and the one
+// splitProjects keeps the projects changed in the chosen time, and the one
 // on screen however old it is, for the rail; the rest are older. Both keep
 // the order given. A project whose time is not known stays on the rail.
 export function splitProjects<T extends Dated>(
   projects: T[],
   current: string | undefined,
+  olderAfter: OlderAfter,
   now: Date = new Date(),
 ): { recent: T[]; older: T[] } {
-  const since = now.getTime() - RECENT_DAYS * 86_400_000;
+  const since = now.getTime() - Number.parseInt(olderAfter, 10) * 86_400_000;
   const recent: T[] = [];
   const older: T[] = [];
   for (const project of projects) {

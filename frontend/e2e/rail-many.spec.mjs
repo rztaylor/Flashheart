@@ -431,3 +431,37 @@ test("the pop-outs open beside the slide-out list", async () => {
     await away();
   }
 });
+
+test("the time until a project is older is chosen in Settings", async () => {
+  await openTall("#/all/board");
+  const choose = async (name) => {
+    const menu = await settingsMenu(page);
+    await menu.getByRole("menuitem", { name: /^Older projects/ }).click();
+    await menu.getByRole("menuitemradio", { name }).click();
+  };
+  const close = async () => {
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+  };
+  const rows = rail().locator("[data-rail-row]");
+  // The projects changed half a day ago, a day and a half ago and so on:
+  // seven in a week. They move at once, with the menu still open.
+  await choose("7 days");
+  await expect(rows).toHaveCount(7 + 2);
+  for (const theme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await shot(page, `settings-older-projects-1280-${theme}`, {
+      keepFocus: true,
+    });
+    await expectNoAxeViolations(page, `older projects menu ${theme}`);
+  }
+  await close();
+  await page.reload();
+  await expect(rows).toHaveCount(7 + 2);
+  await more().click();
+  await expect(page.getByText("No changes for 7 days")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await choose("1 month");
+  await expect(rows).toHaveCount(recent.length + 2);
+  await close();
+});

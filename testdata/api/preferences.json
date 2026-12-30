@@ -11,6 +11,7 @@
     ],
     "editor": "markdown",
     "projectNames": "wave",
+    "olderAfter": "90d",
     "scopes": {
       "alpha": {
         "view": "board",

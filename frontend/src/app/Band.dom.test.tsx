@@ -31,6 +31,8 @@ function renderBand(view: "board" | "ticket") {
           onTheme={vi.fn()}
           projectNames="list"
           onProjectNames={vi.fn()}
+          olderAfter="30d"
+          onOlderAfter={vi.fn()}
           hasProjects
           onMerge={vi.fn()}
           onArchive={vi.fn()}

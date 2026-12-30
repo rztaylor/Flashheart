@@ -55,6 +55,9 @@ edge and never wider than the screen:
   other preferences, and the menu stays open to show it.
 - **Project names** (FH-232), in the same way, chooses how the rail shows
   them: List or Wave.
+- **Older projects** (FH-234), in the same way, chooses how long without
+  changes moves a project from the rail to Older projects: 7 days, 14 days,
+  1 month (30 days, the default), 3 months (90) or 1 year (365).
 - **Merge project into…** and **Archive project…** open that action's
   dialog for the project on screen: the scope's, or the one whose ticket or
   workstream page is open. On All projects a dialog first asks which
@@ -73,8 +76,8 @@ Board's View options.
 
 **Rail** (3rem at every width from 48rem, ticket open or not, with no
 toggle; FH-150, FH-230): a thin column of marks, *All projects* (the board
-icon), a divider, then one mark per project changed in the last 30 days,
-most recently active first, and **Older projects** at the rail's foot. A
+icon), a divider, then one mark per project changed in the chosen
+time (30 days unless set, FH-234), most recently active first, and **Older projects** at the rail's foot. A
 mark is 36 by 26px: the project's key on the project's own colour (§7), in a
 smaller cut for keys over three letters, or its image (FH-151), a 26px
 square with no background, so transparent pixels show the rail beneath.
@@ -137,8 +140,9 @@ inside has them, so nothing that needs the user is hidden.
   short for a few rows the list scrolls.
 - **Older projects** (a clock turning back; *Older projects (6)*), always at
   the rail's foot below a divider, with at least 30px of space above it;
-  absent when there are none. It holds the projects with no change for 30
-  days, except the one on screen, which is on the rail however old.
+  absent when there are none. It holds the projects with no change for
+  the time chosen in Settings, which its first line says (*No changes for 1
+  month*), except the one on screen, which is on the rail however old.
 
 The other counts are not shown as text; the All projects Overview's Projects
 list (§5) shows them side by side. The rail has no footer: the theme, and

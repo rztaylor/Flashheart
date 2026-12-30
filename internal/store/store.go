@@ -390,6 +390,10 @@ func readProject(root *os.Root, fsys fs.FS, name string) (board.Project, []strin
 		Reviews: map[string]bool{}, ReviewModified: map[string]time.Time{}, Attachments: map[string][]board.Attachment{},
 	}
 	r.readProjectFile(&project)
+	// Activity is the project's work: its settings, which hold its image,
+	// date it only until it has some (FH-233).
+	settings := r.modified
+	r.modified = time.Time{}
 
 	tickets := path.Join(name, "tickets")
 	for _, folder := range r.dirs(tickets) {
@@ -504,6 +508,9 @@ func readProject(root *os.Root, fsys fs.FS, name string) (board.Project, []strin
 		project.Warnings = append(project.Warnings, fmt.Sprintf("no key in project.yaml; using %s until one is set", project.Key))
 	}
 	project.LastModified = r.modified
+	if r.modified.IsZero() {
+		project.LastModified = settings
+	}
 	return project, r.parts, nil
 }
 

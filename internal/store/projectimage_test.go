@@ -9,11 +9,13 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rztaylor/flashheart/internal/imagefit"
 	"github.com/rztaylor/flashheart/internal/mdfile"
@@ -312,4 +314,91 @@ func TestOpenProjectImageServesOnlyThatFile(t *testing.T) {
 		t.Fatalf("logo.jpg = %v, %q", err, contentType)
 	}
 	handle.Close()
+}
+
+// A project's last activity comes from its work. Its settings and image
+// are no work, so choosing an image does not bring an old project back
+// among the active ones (FH-233), though the board still sees the change.
+// A project with no work yet has the date of its settings.
+func TestSettingsAndImageAreNotProjectActivity(t *testing.T) {
+	t.Parallel()
+
+	s, root := writable(t)
+	alpha := filepath.Join(root, "alpha")
+	old := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	age := func() {
+		t.Helper()
+		err := filepath.WalkDir(alpha, func(path string, _ fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			return os.Chtimes(path, old, old)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	modified := func(name string) time.Time {
+		t.Helper()
+		project, err := s.ReadProject(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return project.LastModified
+	}
+	fingerprint := func() string {
+		t.Helper()
+		_, fingerprint, err := s.ReadBoard()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fingerprint
+	}
+
+	age()
+	before := fingerprint()
+	if err := s.SetProjectImage("alpha", picture(t, "png", 20, 20)); err != nil {
+		t.Fatal(err)
+	}
+	if got := modified("alpha"); !got.Equal(old) {
+		t.Errorf("choosing an image: last modified %v, want %v", got, old)
+	}
+	if fingerprint() == before {
+		t.Error("choosing an image did not change the fingerprint")
+	}
+	if err := s.ClearProjectImage("alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if got := modified("alpha"); !got.Equal(old) {
+		t.Errorf("removing the image: last modified %v, want %v", got, old)
+	}
+
+	newer := old.Add(time.Hour)
+	for _, name := range []string{
+		"tickets/AL-2-board-columns/AL-2-board-columns.md",
+		"tickets/AL-2-board-columns/review.md",
+		"tickets/AL-2-board-columns/activity.md",
+		"workstreams/board-ui.md",
+	} {
+		age()
+		path := filepath.Join(alpha, filepath.FromSlash(name))
+		if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+			write(t, path, "")
+		}
+		if err := os.Chtimes(path, newer, newer); err != nil {
+			t.Fatal(err)
+		}
+		if got := modified("alpha"); !got.Equal(newer) {
+			t.Errorf("%s: last modified %v, want %v", name, got, newer)
+		}
+	}
+
+	settings := filepath.Join(root, "gamma", "project.yaml")
+	write(t, settings, "name: gamma\n")
+	if err := os.Chtimes(settings, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if got := modified("gamma"); !got.Equal(old) {
+		t.Errorf("no tickets: last modified %v, want %v", got, old)
+	}
 }

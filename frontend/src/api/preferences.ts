@@ -20,6 +20,9 @@ export type EditorMode = "formatted" | "markdown";
 // ProjectNames is how the rail shows full names (FH-232): list, the rail
 // sliding out with all of them, or wave, those around the mouse.
 export type ProjectNames = "list" | "wave";
+// OlderAfter is how many days a project goes without changes before it moves
+// from the rail to the older projects (FH-234).
+export type OlderAfter = "7d" | "14d" | "30d" | "90d" | "365d";
 export type SavedState =
   "" | "all" | "blocked" | "unblocked" | "repair" | "working" | "rejected";
 // ScopePreferences is the remembered view and filters of one project, or of
@@ -41,6 +44,7 @@ export interface Preferences {
   hiddenColumns: HideableColumn[];
   editor: EditorMode;
   projectNames: ProjectNames;
+  olderAfter: OlderAfter;
   scopes: Record<string, ScopePreferences>;
   // expandedWorkstreams lists per project name the finished workstreams
   // shown expanded on the Workstreams view (FH-68).
@@ -54,6 +58,7 @@ export const defaultPreferences: Preferences = {
   hiddenColumns: [],
   editor: "formatted",
   projectNames: "list",
+  olderAfter: "30d",
   scopes: {},
   expandedWorkstreams: {},
 };
@@ -83,6 +88,13 @@ export const SAVED_VIEWS: readonly SavedView[] = [
 export const HIDEABLE_COLUMNS: readonly HideableColumn[] = ["backlog"];
 export const EDITOR_MODES: readonly EditorMode[] = ["formatted", "markdown"];
 export const PROJECT_NAMES: readonly ProjectNames[] = ["list", "wave"];
+export const OLDER_AFTER: readonly OlderAfter[] = [
+  "7d",
+  "14d",
+  "30d",
+  "90d",
+  "365d",
+];
 export const SAVED_STATES: readonly SavedState[] = [
   "",
   "all",
@@ -100,6 +112,7 @@ const isView = oneOf(SAVED_VIEWS);
 const isHideableColumn = oneOf(HIDEABLE_COLUMNS);
 const isEditorMode = oneOf(EDITOR_MODES);
 const isProjectNames = oneOf(PROJECT_NAMES);
+const isOlderAfter = oneOf(OLDER_AFTER);
 const isState = oneOf(SAVED_STATES);
 
 const isStrings = (value: unknown): value is string[] =>
@@ -133,6 +146,7 @@ export function isPreferences(value: unknown): value is Preferences {
     value.hiddenColumns.every(isHideableColumn) &&
     isEditorMode(value.editor) &&
     isProjectNames(value.projectNames) &&
+    isOlderAfter(value.olderAfter) &&
     isRecord(value.scopes) &&
     Object.values(value.scopes).every(isScope) &&
     isRecord(value.expandedWorkstreams) &&

@@ -316,6 +316,10 @@ export function Shell({
                 onProjectNames={(projectNames) =>
                   updatePreferences((current) => ({ ...current, projectNames }))
                 }
+                olderAfter={preferences.olderAfter}
+                onOlderAfter={(olderAfter) =>
+                  updatePreferences((current) => ({ ...current, olderAfter }))
+                }
                 hasProjects={summaries.length > 0}
                 onMerge={() =>
                   setProjectAction({ action: "merge", project: viewed })
@@ -434,6 +438,7 @@ export function Shell({
                   }
                   scope={route.scope}
                   names={preferences.projectNames}
+                  olderAfter={preferences.olderAfter}
                   onSelect={selectScope}
                 />
               </div>

@@ -218,7 +218,8 @@ func runContract(t *testing.T) *contract {
 	edit("alpha/project.yaml", "key: AL\n", "key: AL\nformer_keys: [ALF]\n")
 	// Projects are listed newest file first (summaries). The edits above are
 	// only as far apart as the filesystem's clock, which ties them on Linux
-	// (FH-176), so pin every file, then one per project: beta newest, then
+	// (FH-176), so pin every file, then one per project that counts as its
+	// activity (FH-233; gamma has only its settings): beta newest, then
 	// alpha, then gamma, on every platform.
 	if err := filepath.WalkDir(root, func(path string, _ os.DirEntry, err error) error {
 		if err != nil {
@@ -228,7 +229,7 @@ func runContract(t *testing.T) *contract {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	for i, name := range []string{"gamma/project.yaml", "alpha/project.yaml", "beta/project.yaml"} {
+	for i, name := range []string{"gamma/project.yaml", "alpha/workstreams/board-ui.md", "beta/tickets/BE-1-hello/BE-1-hello.md"} {
 		when := contractTime.Add(time.Duration(i+1) * time.Hour)
 		if err := os.Chtimes(filepath.Join(root, name), when, when); err != nil {
 			t.Fatal(err)
@@ -285,7 +286,7 @@ func runContract(t *testing.T) *contract {
 	workstream := decodeAs[WorkstreamResponse](t, get("workstream", "/api/projects/{project}/workstreams/{slug}", "/api/projects/alpha/workstreams/board-ui", WorkstreamResponse{})).Workstream
 	c.do(exchange{name: "preferences-saved", route: "PATCH /api/preferences", method: http.MethodPatch, path: "/api/preferences", status: http.StatusNoContent,
 		body: map[string]any{
-			"theme": "dark", "density": "compact", "colourBy": "priority", "hiddenColumns": []string{"backlog"}, "editor": "markdown", "projectNames": "wave",
+			"theme": "dark", "density": "compact", "colourBy": "priority", "hiddenColumns": []string{"backlog"}, "editor": "markdown", "projectNames": "wave", "olderAfter": "90d",
 			"scopes": map[string]any{"alpha": map[string]any{
 				"view": "board", "type": map[string]any{"include": []string{"bug"}, "exclude": []string{}}, "priority": map[string]any{"include": []string{}, "exclude": []string{"low"}},
 				"workstream": map[string]any{"include": []string{"board-ui"}, "exclude": []string{}}, "age": map[string]any{"include": []string{"week"}, "exclude": []string{}}, "state": "blocked",
@@ -353,6 +354,12 @@ func runContract(t *testing.T) *contract {
 			Section: "Scope", Content: "Columns and the card panel."})
 	c.do(exchange{name: "error-key-taken", route: "PUT /api/projects/{project}/key", method: http.MethodPut, path: "/api/projects/gamma/key", body: KeyRequest{Key: "AL"}, status: http.StatusConflict})
 	saved("key-set", "PUT /api/projects/{project}/key", http.MethodPut, "/api/projects/gamma/key", KeyRequest{Key: "GA"})
+	// An image is not activity (FH-233), so alpha needs newer work than the
+	// key just given to gamma, which has only its settings, to stay first.
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(filepath.Join(root, "alpha/workstreams/board-ui.md"), later, later); err != nil {
+		t.Fatal(err)
+	}
 	const projectImage = "PUT /api/projects/{project}/image"
 	saved("project-image-set", projectImage, http.MethodPut, "/api/projects/alpha/image", testPicture(t, "png", 6, 4))
 	get("projects-with-image", "/api/projects", "/api/projects", ProjectsResponse{})

@@ -9,15 +9,15 @@ import {
 } from "react";
 
 import { COLUMNS, type ProjectSummary } from "../../api/board";
-import type { ProjectNames } from "../../api/preferences";
+import type { OlderAfter, ProjectNames } from "../../api/preferences";
 import { noRuns, type RunCounts } from "../../api/runs";
 import { Icon } from "../../components/Icon";
 import { NeedsYouCount } from "../../components/NeedsYou";
 import {
   fitProjects,
   matchProjects,
+  olderAfterNames,
   projectColours,
-  RECENT_DAYS,
   railCapacity,
   splitProjects,
 } from "../../model/projectRail";
@@ -36,6 +36,8 @@ interface ProjectRailProps {
   scope: Scope;
   // names is how full names come out: a slide-out list or a wave.
   names: ProjectNames;
+  // olderAfter is how long without changes makes a project an older one.
+  olderAfter: OlderAfter;
   onSelect(scope: Scope): void;
 }
 
@@ -69,7 +71,7 @@ function useHeight(element: RefObject<HTMLElement | null>) {
 }
 
 // ProjectRail is the frame's thin column beside the view (FH-150, FH-230):
-// All projects, then the projects changed in the last 30 days, most recently
+// All projects, then the projects changed in the chosen time, most recently
 // active first (PRJ-6, ui-layout.md §1), those that do not fit in a pop-out
 // after the last that does, and, apart at its foot, a pop-out with the older
 // ones.
@@ -83,13 +85,14 @@ export function ProjectRail({
   runs,
   scope,
   names,
+  olderAfter,
   onSelect,
 }: ProjectRailProps) {
   const rail = useRef<HTMLElement>(null);
   const height = useHeight(rail);
   const [popoutOpen, setPopoutOpen] = useState(false);
   const current = scope.kind === "project" ? scope.project : undefined;
-  const { recent, older } = splitProjects(projects, current);
+  const { recent, older } = splitProjects(projects, current, olderAfter);
   const list = useSlideOut(rail, { enabled: names === "list", popoutOpen });
   const { open, dismiss, focusQuietly } = list;
   const filter = useRef<HTMLInputElement>(null);
@@ -314,7 +317,7 @@ export function ProjectRail({
               <ProjectPopout
                 name={olderName}
                 icon="history"
-                note={`No changes for ${RECENT_DAYS} days`}
+                note={`No changes for ${olderAfterNames[olderAfter]}`}
                 projects={older}
                 {...popout}
               />

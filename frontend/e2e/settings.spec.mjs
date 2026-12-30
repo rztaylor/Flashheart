@@ -178,6 +178,8 @@ test("the menu works from the keyboard and returns to the gear", async () => {
   await page.keyboard.press("ArrowDown");
   await expect(item(/^Project names/)).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await expect(item(/^Older projects/)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await expect(item("Merge project into…")).toBeFocused();
   await page.keyboard.press("End");
   await expect(item("About Flashheart")).toBeFocused();

@@ -5,7 +5,6 @@ import {
   matchProjects,
   PROJECT_COLOURS,
   projectColours,
-  RECENT_DAYS,
   railCapacity,
   splitProjects,
 } from "./projectRail";
@@ -18,24 +17,47 @@ const project = (name: string, days: number) => ({
   lastModified: daysAgo(days),
 });
 
-// The rail keeps what was active in the last 30 days (FH-230).
+// The rail keeps what was active in the chosen time (FH-230, FH-234).
 describe("splitProjects", () => {
   const projects = [
     project("today", 0),
-    project("edge", RECENT_DAYS - 0.01),
-    project("month", RECENT_DAYS),
+    project("edge", 29.99),
+    project("month", 30),
     project("autumn", 80),
   ];
   const names = (list: { name: string }[]) => list.map((item) => item.name);
 
   it("puts projects active in the last 30 days in the rail, in order, and the rest in older", () => {
-    const { recent, older } = splitProjects(projects, undefined, now);
+    const { recent, older } = splitProjects(projects, undefined, "30d", now);
     expect(names(recent)).toEqual(["today", "edge"]);
     expect(names(older)).toEqual(["month", "autumn"]);
   });
 
+  it.each([
+    ["7d", ["today"]],
+    ["14d", ["today", "week"]],
+    ["30d", ["today", "week", "weeks"]],
+    ["90d", ["today", "week", "weeks", "months"]],
+    ["365d", ["today", "week", "weeks", "months", "seasons"]],
+  ] as const)("keeps those active in the last %s", (after, kept) => {
+    const { recent } = splitProjects(
+      [
+        project("today", 0),
+        project("week", 7),
+        project("weeks", 14),
+        project("months", 30),
+        project("seasons", 90),
+        project("year", 365),
+      ],
+      undefined,
+      after,
+      now,
+    );
+    expect(names(recent)).toEqual(kept);
+  });
+
   it("keeps the project on screen in the rail however old it is", () => {
-    const { recent, older } = splitProjects(projects, "autumn", now);
+    const { recent, older } = splitProjects(projects, "autumn", "30d", now);
     expect(names(recent)).toEqual(["today", "edge", "autumn"]);
     expect(names(older)).toEqual(["month"]);
   });
@@ -44,6 +66,7 @@ describe("splitProjects", () => {
     const { recent } = splitProjects(
       [{ name: "new", lastModified: "" }],
       undefined,
+      "30d",
       now,
     );
     expect(names(recent)).toEqual(["new"]);
