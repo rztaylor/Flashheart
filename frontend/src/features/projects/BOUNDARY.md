@@ -1,15 +1,16 @@
 # Projects feature boundary
 
-Owns the slim project rail (FH-150): All projects plus every project as a
-key badge with its Needs you count and needs-repair mark, its name, key and
-counts (tickets, in progress, blocked, needs repair, needs you) in the
-badge's accessible name and tooltip, ordered as the API returns them (most
-recent activity first), and selection of the current scope (PRJ-6). A
-project's own image covers its badge (FH-151).
+Owns the thin project rail (FH-150, FH-230): All projects and a mark for
+each project changed in the last 30 days, in the API's order, with its
+Needs you count, repair mark and accessible name; the wave of full names
+beside it (`NameWave`, its shape in `wave.ts`); the pop-outs of older
+projects and of those that do not fit; and choosing the scope (PRJ-6). A
+project's image covers its mark (FH-151).
 
 Owns the page header's project badge as a control, `ProjectImageMenu`:
 choose, replace or remove the project's image, with the server's refusal
 shown in the menu. The shell gives it the API calls and the toast.
 
-Does not own loading the project list, the image endpoints (`api/files`),
-routing (`app/`) or the card and board views.
+Does not own the 30-day split, how many fit or project colours
+(`model/projectRail`), loading the project list, the image endpoints (`api/files`), routing
+(`app/`) or the card and board views.

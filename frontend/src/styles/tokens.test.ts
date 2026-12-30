@@ -140,6 +140,11 @@ const text: [string, string, number][] = [
     `line-${index}`,
     4.5,
   ]),
+  ...Array.from({ length: 24 }, (_, index): [string, string, number] => [
+    `project-ink-${index}`,
+    `project-${index}`,
+    4.5,
+  ]),
 ];
 
 describe.each(Object.entries(themes))("%s palette", (_, tokens) => {
@@ -298,5 +303,17 @@ describe.each(Object.entries(themes))("%s priority paint", (_, tokens) => {
     ]) {
       expect(chroma(tokens.get(name) ?? ""), name).toBeLessThan(0.02);
     }
+  });
+});
+
+// A project's mark is told apart by colour as well as by its key (FH-230):
+// 12 hues, each solid and soft, so no two of the 24 are the same.
+describe.each(Object.entries(themes))("%s project marks", (_, tokens) => {
+  it("are 24 different colours", () => {
+    const marks = Array.from({ length: 24 }, (_, index) =>
+      tokens.get(`project-${index}`),
+    );
+    expect(marks).not.toContain(undefined);
+    expect(new Set(marks).size).toBe(24);
   });
 });

@@ -149,7 +149,7 @@ test("the header badge is a button named with the key; a PNG becomes the badge",
   await expect(badge).toHaveAttribute("aria-expanded", "false");
 
   // The header and the rail show the image; the key stays in the name,
-  // the tooltip and beside the title.
+  // the rail's name for it and beside the title.
   await expect(badgeImage(badge)).toHaveAttribute(
     "src",
     /^\/api\/projects\/flashheart\/image\?v=[0-9a-f]{8}$/,
@@ -164,7 +164,7 @@ test("the header badge is a button named with the key; a PNG becomes the badge",
   await expect(badgeImage(railBadge("Flashheart"))).toBeVisible();
   await expect(railBadge("Flashheart")).toHaveText("");
   await expect(railBadge("Flashheart")).toHaveAttribute(
-    "title",
+    "aria-label",
     /^FH(, [^:]+)?: Flashheart \(flashheart\), /,
   );
   await expect(rail().getByRole("img")).toHaveCount(0);

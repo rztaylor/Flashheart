@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProjectSummary } from "../../api/board";
 import { noRuns } from "../../api/runs";
@@ -70,8 +70,8 @@ function setup(scope: Scope = { kind: "all" }) {
   return { rail, badges, onSelect };
 }
 
-// The slim rail (FH-150): key badges only, keeping what needs the user on
-// the badge and the rest in its name and tooltip.
+// The slim rail (FH-150, FH-230): marks only, keeping what needs the user
+// on the mark and the rest in its accessible name.
 describe("ProjectRail", () => {
   it("is All projects, then a badge per project in the order given", () => {
     const { badges } = setup();
@@ -93,12 +93,12 @@ describe("ProjectRail", () => {
 
   // A name starts with what the badge shows, the key and then the Needs
   // you count, so a voice user can say it (WCAG 2.5.3, FH-184).
-  it("names each badge, in its name and tooltip, with the project, its key and its counts", () => {
+  it("names each badge with the project, its key and its counts, with no slow tooltip under the wave", () => {
     const { badges } = setup();
     const flashheart =
       "FH, 4 need you: Flashheart (flashheart), 50 tickets, 3 in progress, 22 blocked";
     expect(badges[1].getAttribute("aria-label")).toBe(flashheart);
-    expect(badges[1].getAttribute("title")).toBe(flashheart);
+    expect(badges[1].getAttribute("title")).toBeNull();
     expect(badges[2].getAttribute("aria-label")).toBe(
       "GAM: Gamma (gamma), 7 tickets, 1 in progress, 1 needs repair",
     );
@@ -126,7 +126,7 @@ describe("ProjectRail", () => {
     expect(marked).toEqual([true, false, true, false]);
   });
 
-  it("fills the current scope's badge and switches scope from a badge", async () => {
+  it("marks the current scope's badge and switches scope from a badge", async () => {
     const user = userEvent.setup();
     const { badges, onSelect } = setup({ kind: "project", project: "gamma" });
     expect(badges.map((badge) => badge.getAttribute("aria-current"))).toEqual([
@@ -145,7 +145,7 @@ describe("ProjectRail", () => {
   });
 
   // A project's own image (FH-151) covers its badge, clipped to the
-  // badge's shape; the key stays in the name and tooltip, and the marks
+  // badge's shape; the key stays in the name, and the marks
   // stay on top.
   it("shows a project's image on its badge and keeps the key in its name", () => {
     render(
@@ -178,7 +178,6 @@ describe("ProjectRail", () => {
     expect(flashheart?.getAttribute("aria-label")).toMatch(
       /^FH(, [^:]+)?: Flashheart \(flashheart\), /,
     );
-    expect(flashheart?.getAttribute("title")).toMatch(/^FH\b/);
     // The repair hatch and Needs you count sit over the image.
     expect(gamma?.querySelector("[data-mark=repair]")).not.toBeNull();
     expect(
@@ -190,5 +189,230 @@ describe("ProjectRail", () => {
     expect(quill?.textContent).toBe("QUI");
     // Decorative images are not announced.
     expect(within(rail).queryByRole("img")).toBeNull();
+  });
+});
+
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString();
+
+// Projects quiet for 30 days wait in a pop-out (FH-230).
+describe("ProjectRail's older projects", () => {
+  const list = [
+    project("fresh", "FR", { lastModified: daysAgo(1) }),
+    project("autumn", "AUT", {
+      lastModified: daysAgo(70),
+      runs: { ...noRuns, needsYouShown: 2 },
+    }),
+    project("summer", "SUM", { lastModified: daysAgo(150), needsRepair: 1 }),
+  ];
+  const show = (scope: Scope = { kind: "all" }, projects = list) => {
+    const onSelect = vi.fn();
+    render(
+      <ProjectRail projects={projects} scope={scope} onSelect={onSelect} />,
+    );
+    return { onSelect, user: userEvent.setup() };
+  };
+
+  it("lists them by full name behind one button, and opens the one chosen", async () => {
+    const { onSelect, user } = show();
+    expect(screen.queryByRole("button", { name: /Autumn/ })).toBeNull();
+    const more = screen.getByRole("button", { name: /^Older projects/ });
+    await user.click(more);
+    expect(screen.getByText("Autumn")).toBeTruthy();
+    expect(screen.getByText("Summer")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Autumn/ }));
+    expect(onSelect).toHaveBeenCalledWith({
+      kind: "project",
+      project: "autumn",
+    });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("says on the button what inside needs the user or repair", () => {
+    show();
+    const more = screen.getByRole("button", { name: /^Older projects/ });
+    expect(more.getAttribute("aria-label")).toBe(
+      "Older projects (2), 2 need you, 1 needs repair",
+    );
+    expect(
+      more.querySelector("[data-mark=needs-you]")?.textContent?.trim(),
+    ).toBe("2");
+    expect(more.querySelector("[data-mark=repair]")).not.toBeNull();
+  });
+
+  it("closes on Escape, back on the button", async () => {
+    const { user } = show();
+    const more = screen.getByRole("button", { name: /^Older projects/ });
+    await user.click(more);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("Autumn")).toBeNull();
+    expect(document.activeElement).toBe(more);
+  });
+
+  it("keeps the project on screen in the rail", () => {
+    show({ kind: "project", project: "summer" });
+    expect(
+      screen
+        .getByRole("button", { name: /^SUM: Summer/ })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      screen
+        .getByRole("button", { name: /^Older projects/ })
+        .getAttribute("aria-label"),
+    ).toBe("Older projects (1), 2 need you");
+  });
+
+  it("has an icon, not a project's colour, on the button", () => {
+    show();
+    const more = screen.getByRole("button", { name: /^Older projects/ });
+    expect(more.querySelector("[data-icon=history]")).not.toBeNull();
+    expect(more.querySelector("[style*='--fh-project']")).toBeNull();
+  });
+
+  it("has no button when nothing is older", () => {
+    show({ kind: "all" }, list.slice(0, 1));
+    expect(screen.queryByRole("button", { name: /^Older/ })).toBeNull();
+  });
+});
+
+// Active projects that do not fit the window (FH-230). The rail is 300px
+// tall here.
+describe("ProjectRail's active projects that do not fit", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const many = Array.from({ length: 20 }, (_, index) =>
+    project(`p${index}`, `P${index}`, {
+      lastModified: daysAgo(1),
+      runs: index === 19 ? { ...noRuns, needsYouShown: 3 } : noRuns,
+    }),
+  );
+  const show = (scope: Scope = { kind: "all" }) => {
+    const onSelect = vi.fn();
+    render(<ProjectRail projects={many} scope={scope} onSelect={onSelect} />);
+    return { onSelect, user: userEvent.setup() };
+  };
+  const more = () =>
+    screen.getByRole("button", { name: /more active projects/ });
+
+  it("puts the least recently active behind a button that counts them and what needs the user", async () => {
+    const { onSelect, user } = show();
+    const marks = screen.getAllByRole("button", { name: /^P\d+: P\d+ \(/ });
+    const left = 20 - marks.length;
+    expect(left).toBeGreaterThan(1);
+    expect(more().getAttribute("aria-label")).toBe(
+      `${left} more active projects, 3 need you`,
+    );
+    await user.click(more());
+    await user.click(screen.getByRole("button", { name: /^P19/ }));
+    expect(onSelect).toHaveBeenCalledWith({ kind: "project", project: "p19" });
+  });
+
+  it("keeps the project on screen on the rail", () => {
+    show({ kind: "project", project: "p19" });
+    expect(
+      screen
+        .getByRole("button", { name: /^P19, 3 need you: P19 \(/ })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(more().getAttribute("aria-label")).not.toMatch(/need you/);
+  });
+});
+
+// Full names beside the rail (FH-230): a wave of them, or one label with
+// reduced motion. Rows are 30px tall and 36px wide here.
+describe("ProjectRail's names", () => {
+  const motion = (reduced: boolean) =>
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: reduced && query.includes("reduced-motion"),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const row = this.closest("[data-rail-row]");
+        const index = row
+          ? [...document.querySelectorAll("[data-rail-row]")].indexOf(row)
+          : -1;
+        return index < 0
+          ? new DOMRect(0, 0, 36, 600)
+          : new DOMRect(0, index * 30, 36, 30);
+      },
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  const names = () =>
+    [...document.querySelectorAll<HTMLElement>("[data-wave-name]")].map(
+      (label) => label.textContent,
+    );
+  const near = () =>
+    document.querySelector("[data-wave-name][data-near]")?.textContent;
+
+  it("shows names as the mouse passes, the nearest marked, and none of the Needs you wording", () => {
+    motion(false);
+    const { rail } = setup();
+    expect(names()).toEqual([]);
+    fireEvent.pointerMove(rail, { clientX: 10, clientY: 45 });
+    expect(names()).toContain("Flashheart");
+    expect(names()).toContain("Gamma");
+    expect(near()).toBe("Flashheart");
+    expect(names().join(" ")).not.toMatch(/need/);
+    fireEvent.pointerMove(rail, { clientX: 10, clientY: 75 });
+    expect(near()).toBe("Gamma");
+  });
+
+  it("shows one name, still, with reduced motion", () => {
+    motion(true);
+    const { rail } = setup();
+    fireEvent.pointerMove(rail, { clientX: 10, clientY: 45 });
+    expect(names()).toEqual(["Flashheart"]);
+    fireEvent.pointerLeave(rail);
+    expect(names()).toEqual([]);
+  });
+
+  it("hides the names on Escape until the mouse moves again", () => {
+    motion(true);
+    const { rail } = setup();
+    fireEvent.pointerMove(rail, { clientX: 10, clientY: 45 });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(names()).toEqual([]);
+    fireEvent.pointerMove(rail, { clientX: 10, clientY: 50 });
+    expect(names()).toEqual(["Flashheart"]);
+  });
+
+  it("does not open for a finger", () => {
+    motion(true);
+    const { rail } = setup();
+    fireEvent.pointerMove(rail, {
+      clientX: 10,
+      clientY: 45,
+      pointerType: "touch",
+    });
+    expect(names()).toEqual([]);
+  });
+
+  it("moves between rows with the arrow keys, Home and End, naming the one focused", async () => {
+    motion(true);
+    const user = userEvent.setup();
+    const { badges } = setup();
+    await user.tab();
+    expect(document.activeElement).toBe(badges[0]);
+    expect(names()).toEqual(["All projects"]);
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(badges[1]);
+    expect(names()).toEqual(["Flashheart"]);
+    await user.keyboard("{End}");
+    expect(document.activeElement).toBe(badges[3]);
+    await user.keyboard("{Home}{ArrowUp}");
+    expect(document.activeElement).toBe(badges[0]);
   });
 });

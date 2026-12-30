@@ -73,15 +73,27 @@ export function NeedsYouPlate({
   );
 }
 
+const countSizes = {
+  md: "-top-1.5 -right-2 h-4 min-w-4 px-1 text-2xs ring-2",
+  // sm fits the thin rail's marks without leaving the rail (FH-230).
+  sm: "-top-1.5 -right-[5px] h-3.5 min-w-3.5 px-[3px] text-[0.625rem] ring-[1.5px]",
+} as const;
+
 // NeedsYouCount is a project's Needs you as a count on the corner of its
-// rail badge, in the attention colour (FH-150). Decorative: the badge's
-// name says how many agents need the user.
-export function NeedsYouCount({ count }: { count: number }) {
+// mark, in the attention colour (FH-150). Decorative: the mark's button
+// says how many agents need the user.
+export function NeedsYouCount({
+  count,
+  size = "md",
+}: {
+  count: number;
+  size?: keyof typeof countSizes;
+}) {
   return (
     <span
       aria-hidden="true"
       data-mark="needs-you"
-      className={`absolute -top-1.5 -right-2 grid h-4 min-w-4 place-items-center rounded-full px-1 text-2xs leading-none font-semibold tabular-nums ring-2 ring-rail ${attentionClass}`}
+      className={`absolute grid place-items-center rounded-full leading-none font-semibold tabular-nums ring-rail ${countSizes[size]} ${attentionClass}`}
     >
       {/* A space after the badge's key for tools that read the text
           (axe joins elements' text as it is); grid drops it. */}{" "}
