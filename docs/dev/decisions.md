@@ -108,7 +108,7 @@ hand-written.
 Confirmed at `foundation` (2026-10-04): `go.yaml.in/yaml/v3` (v3.0.5, maintained
 by the YAML organisation) rather than `gopkg.in/yaml.v3`, whose last release
 was v3.0.1 in May 2022 and whose repository is archived. The API is the same.
-Singleserve is pinned at v0.2.2, which requires Go 1.26.6.
+Singleserve is pinned at v0.2.3, which requires Go 1.26.12.
 
 Later additions: `@fontsource-variable/archivo` and an authored icon set
 (D14), and the interaction-test libraries (D42). A rich text editor needs
